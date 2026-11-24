@@ -50,6 +50,13 @@ export function createActivityBySlugGetter(loadActivities: LoadActivities) {
   }
 }
 
+export function createActivitiesByIdGetter(loadActivities: LoadActivities) {
+  return async (ids: string[]): Promise<Activity[]> => {
+    const activities = await loadActivities()
+    return activities.filter((a) => ids.includes(a.id))
+  }
+}
+
 function mergeNonNull(base: Activity, override: SanityActivity): Activity {
   const result: Activity = { ...base }
   for (const key of Object.keys(override) as (keyof SanityActivity)[]) {

@@ -8,7 +8,7 @@ import express, {
 } from "express"
 
 import { mountAuth } from "./auth/routes.js"
-import { authLimiter, profileLimiter, readLimiter } from "./rate-limit.js"
+import { authLimiter, profileLimiter, readLimiter, todoLimiter } from "./rate-limit.js"
 import {
   type GetActivityDeps,
   type SearchActivitiesDeps,
@@ -31,6 +31,14 @@ import {
   type GetPatternWeightsDeps,
   getPatternWeightsHandler,
 } from "./routes/pattern-weights/route.js"
+import {
+  type AddTodoDeps,
+  addTodoHandler,
+  type GetTodoDeps,
+  getTodoHandler,
+  type RemoveTodoDeps,
+  removeTodoHandler,
+} from "./routes/to-do/route.js"
 
 export type AuthDeps = {
   authHandler: RequestHandler
@@ -43,7 +51,10 @@ export type AppDeps = AuthDeps &
   GetRecommendationsDeps &
   GetActivityDeps &
   SearchActivitiesDeps &
-  GetPatternWeightsDeps
+  GetPatternWeightsDeps &
+  GetTodoDeps &
+  AddTodoDeps &
+  RemoveTodoDeps
 
 export type AppOptions = {
   disableRateLimits?: boolean
@@ -77,6 +88,9 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   app.post(["/profile", "/profiles"], ...maybeLimit(profileLimiter), createProfileHandler(deps))
   app.get("/profile", ...maybeLimit(readLimiter), getProfileHandler(deps))
   app.patch("/profile", ...maybeLimit(profileLimiter), updateProfileHandler(deps))
+  app.get("/profile/to-do", ...maybeLimit(readLimiter), getTodoHandler(deps))
+  app.put("/profile/to-do/:activityId", ...maybeLimit(todoLimiter), addTodoHandler(deps))
+  app.delete("/profile/to-do/:activityId", ...maybeLimit(todoLimiter), removeTodoHandler(deps))
   app.get("/recommendations", ...maybeLimit(readLimiter), getRecommendationsHandler(deps))
   app.get("/pattern-weights", ...maybeLimit(readLimiter), getPatternWeightsHandler(deps))
   // Must be registered before /activities/:slug, which would otherwise match "search" and "random".

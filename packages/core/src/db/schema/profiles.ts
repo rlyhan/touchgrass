@@ -39,6 +39,10 @@ export const profiles = pgTable("profiles", {
     .array()
     .notNull()
     .default(sql`ARRAY[]::text[]`),
+  todoList: text("todo_list")
+    .array()
+    .notNull()
+    .default(sql`ARRAY[]::text[]`),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

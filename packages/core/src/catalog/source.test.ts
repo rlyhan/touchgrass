@@ -3,7 +3,12 @@ import { test } from "node:test"
 
 import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 
-import { createActivityBySlugGetter, createActivityLoader, type SanityActivity } from "./source.js"
+import {
+  createActivitiesByIdGetter,
+  createActivityBySlugGetter,
+  createActivityLoader,
+  type SanityActivity,
+} from "./source.js"
 
 test("returns all mocks when Sanity has no activities", async () => {
   const load = createActivityLoader(async () => [])
@@ -170,4 +175,17 @@ test("createActivityBySlugGetter returns null for an unknown slug", async () => 
   const getActivityBySlug = createActivityBySlugGetter(async () => RECOMMENDATIONS)
 
   assert.equal(await getActivityBySlug("no-such-activity"), null)
+})
+
+test("createActivitiesByIdGetter returns only the activities with the given IDs", async () => {
+  const [pedalboard, boxing] = RECOMMENDATIONS
+  assert.ok(pedalboard && boxing, "expected at least two mocks")
+  const getActivitiesByIds = createActivitiesByIdGetter(async () => RECOMMENDATIONS)
+
+  const activities = await getActivitiesByIds([boxing.id, pedalboard.id, "activity-deleted-from-sanity"])
+
+  assert.deepEqual(
+    activities.map((activity) => activity.id).sort(),
+    [boxing.id, pedalboard.id].sort(),
+  )
 })
