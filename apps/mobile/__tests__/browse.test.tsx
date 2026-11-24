@@ -331,6 +331,7 @@ describe("BrowsePage", () => {
 
 describe("BrowsePage filters", () => {
   const directorFilmography: Activity = {
+    id: "activity-watch-a-directors-full-filmography",
     slug: "watch-a-directors-full-filmography",
     title: "Watch a Director's Full Filmography",
     imageUrl: "https://example.com/filmography.jpg",
@@ -339,6 +340,7 @@ describe("BrowsePage filters", () => {
     estimated_time: "A month",
   }
   const shortFilm: Activity = {
+    id: "activity-shoot-a-one-minute-short-film",
     slug: "shoot-a-one-minute-short-film",
     title: "Shoot a One-Minute Short Film",
     imageUrl: "https://example.com/short-film.jpg",
@@ -347,6 +349,7 @@ describe("BrowsePage filters", () => {
     estimated_time: "A weekend",
   }
   const oneMinuteSong: Activity = {
+    id: "activity-compose-a-1-minute-song",
     slug: "compose-a-1-minute-song",
     title: "Compose a 1-Minute Song",
     imageUrl: "https://example.com/song.jpg",
@@ -355,6 +358,7 @@ describe("BrowsePage filters", () => {
     estimated_time: "A few hours",
   }
   const coastalHike: Activity = {
+    id: "activity-hike-a-coastal-trail",
     slug: "hike-a-coastal-trail",
     title: "Hike a Coastal Trail",
     imageUrl: "https://example.com/hike.jpg",

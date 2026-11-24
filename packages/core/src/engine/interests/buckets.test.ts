@@ -7,6 +7,7 @@ import { classifyBucket } from "./buckets.js"
 
 const makeScored = (field: ActivityField, score: number): ScoredRecommendation => ({
   rec: {
+    id: "test",
     slug: "test",
     title: "Test",
     imageUrl: "",

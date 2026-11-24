@@ -13,6 +13,7 @@ function pt(...paragraphs: string[]): PortableTextBlock[] {
 
 export const RECOMMENDATIONS: Activity[] = [
   {
+    id: "activity-build-a-guitar-pedalboard",
     slug: "build-a-guitar-pedalboard",
     title: "Build a Guitar Pedalboard",
     imageUrl: "https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=800&fit=crop&auto=format",
@@ -28,6 +29,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-join-a-beginner-boxing-class",
     slug: "join-a-beginner-boxing-class",
     title: "Join a Beginner Boxing Class",
     imageUrl: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=800&fit=crop&auto=format",
@@ -43,6 +45,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-write-a-short-horror-screenplay",
     slug: "write-a-short-horror-screenplay",
     title: "Write a Short Horror Screenplay",
     imageUrl: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800&fit=crop&auto=format",
@@ -58,6 +61,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-journal-while-listening-to-jazz",
     slug: "journal-while-listening-to-jazz",
     title: "Journal While Listening to Jazz",
     imageUrl: "https://images.unsplash.com/photo-1511192336575-5a79af67a629?w=800&fit=crop&auto=format",
@@ -73,6 +77,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-study-music-theory-basics",
     slug: "study-music-theory-basics",
     title: "Study Music Theory Basics",
     imageUrl: "https://images.unsplash.com/photo-1514119412350-e174d90d280e?w=800&fit=crop&auto=format",
@@ -88,6 +93,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-compose-a-1-minute-song",
     slug: "compose-a-1-minute-song",
     title: "Compose a 1-Minute Song",
     imageUrl: "https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=800&fit=crop&auto=format",
@@ -103,6 +109,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-host-a-vinyl-listening-night",
     slug: "host-a-vinyl-listening-night",
     title: "Host a Vinyl Listening Night",
     imageUrl: "https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?w=800&fit=crop&auto=format",
@@ -118,6 +125,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-home-heavy-bag-stand",
     slug: "build-a-home-heavy-bag-stand",
     title: "Build a Home Heavy Bag Stand",
     imageUrl: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=800&fit=crop&auto=format",
@@ -133,6 +141,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-learn-tai-chi-basics",
     slug: "learn-tai-chi-basics",
     title: "Learn Tai Chi Basics",
     imageUrl: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&fit=crop&auto=format",
@@ -148,6 +157,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-read-a-bruce-lee-biography",
     slug: "read-a-bruce-lee-biography",
     title: "Read a Bruce Lee Biography",
     imageUrl: "https://images.unsplash.com/photo-1544717305-2782549b5136?w=800&fit=crop&auto=format",
@@ -163,6 +173,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-plan-a-martial-arts-training-trip",
     slug: "plan-a-martial-arts-training-trip",
     title: "Plan a Martial Arts Training Trip",
     imageUrl: "https://images.unsplash.com/photo-1544717684-1243da23b545?w=800&fit=crop&auto=format",
@@ -178,6 +189,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-start-a-30-day-reading-challenge",
     slug: "start-a-30-day-reading-challenge",
     title: "Start a 30-Day Reading Challenge",
     imageUrl: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800&fit=crop&auto=format",
@@ -193,6 +205,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-join-a-local-book-club",
     slug: "join-a-local-book-club",
     title: "Join a Local Book Club",
     imageUrl: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=800&fit=crop&auto=format",
@@ -208,6 +221,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-submit-a-story-to-a-literary-magazine",
     slug: "submit-a-story-to-a-literary-magazine",
     title: "Submit a Story to a Literary Magazine",
     imageUrl: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&fit=crop&auto=format",
@@ -223,6 +237,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-analyze-a-classic-novel-chapter-by-chapter",
     slug: "analyze-a-classic-novel-chapter-by-chapter",
     title: "Analyze a Classic Novel Chapter by Chapter",
     imageUrl: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800&fit=crop&auto=format",
@@ -238,6 +253,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-develop-a-personal-cookbook",
     slug: "develop-a-personal-cookbook",
     title: "Develop a Personal Cookbook",
     imageUrl: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=800&fit=crop&auto=format",
@@ -253,6 +269,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-cook-one-regions-cuisine-for-a-week",
     slug: "cook-one-regions-cuisine-for-a-week",
     title: "Cook One Region's Cuisine for a Week",
     imageUrl: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=800&fit=crop&auto=format",
@@ -268,6 +285,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-pitch-a-pop-up-restaurant-concept",
     slug: "pitch-a-pop-up-restaurant-concept",
     title: "Pitch a Pop-Up Restaurant Concept",
     imageUrl: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&fit=crop&auto=format",
@@ -283,6 +301,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-shoot-a-golden-hour-walk",
     slug: "shoot-a-golden-hour-walk",
     title: "Shoot a Golden Hour Walk",
     imageUrl: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&fit=crop&auto=format",
@@ -298,6 +317,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-working-pinhole-camera",
     slug: "build-a-working-pinhole-camera",
     title: "Build a Working Pinhole Camera",
     imageUrl: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&fit=crop&auto=format",
@@ -313,6 +333,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-create-a-12-page-photo-zine",
     slug: "create-a-12-page-photo-zine",
     title: "Create a 12-Page Photo Zine",
     imageUrl: "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=800&fit=crop&auto=format",
@@ -328,6 +349,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-lead-a-saturday-photowalk",
     slug: "lead-a-saturday-photowalk",
     title: "Lead a Saturday Photowalk",
     imageUrl: "https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&fit=crop&auto=format",
@@ -343,6 +365,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-capture-wildlife-in-a-state-park",
     slug: "capture-wildlife-in-a-state-park",
     title: "Capture Wildlife in a State Park",
     imageUrl: "https://images.unsplash.com/photo-1474511320723-9a56873867b5?w=800&fit=crop&auto=format",
@@ -358,6 +381,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-run-a-tabletop-rpg-one-shot",
     slug: "run-a-tabletop-rpg-one-shot",
     title: "Run a Tabletop RPG One-Shot",
     imageUrl: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&fit=crop&auto=format",
@@ -373,6 +397,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-design-a-board-game-prototype",
     slug: "design-a-board-game-prototype",
     title: "Design a Board Game Prototype",
     imageUrl: "https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?w=800&fit=crop&auto=format",
@@ -388,6 +413,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-stream-your-first-twitch-session",
     slug: "stream-your-first-twitch-session",
     title: "Stream Your First Twitch Session",
     imageUrl: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&fit=crop&auto=format",
@@ -403,6 +429,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-beat-a-notoriously-difficult-rpg",
     slug: "beat-a-notoriously-difficult-rpg",
     title: "Beat a Notoriously Difficult RPG",
     imageUrl: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&fit=crop&auto=format",
@@ -418,6 +445,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-try-a-30-day-push-up-challenge",
     slug: "try-a-30-day-push-up-challenge",
     title: "Try a 30-Day Push-Up Challenge",
     imageUrl: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=800&fit=crop&auto=format",
@@ -433,6 +461,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-garage-gym-setup",
     slug: "build-a-garage-gym-setup",
     title: "Build a Garage Gym Setup",
     imageUrl: "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=800&fit=crop&auto=format",
@@ -448,6 +477,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-map-a-park-workout-loop",
     slug: "map-a-park-workout-loop",
     title: "Map a Park Workout Loop",
     imageUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&fit=crop&auto=format",
@@ -463,6 +493,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-sign-up-for-your-first-5k",
     slug: "sign-up-for-your-first-5k",
     title: "Sign Up for Your First 5K",
     imageUrl: "https://images.unsplash.com/photo-1483721310020-03333e577078?w=800&fit=crop&auto=format",
@@ -478,6 +509,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-get-personal-trainer-certified",
     slug: "get-personal-trainer-certified",
     title: "Get Personal Trainer Certified",
     imageUrl: "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=800&fit=crop&auto=format",
@@ -493,6 +525,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-personal-site-from-scratch",
     slug: "build-a-personal-site-from-scratch",
     title: "Build a Personal Site From Scratch",
     imageUrl: "https://images.unsplash.com/photo-1461749280684-dccba630e2f6?w=800&fit=crop&auto=format",
@@ -508,6 +541,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-read-the-pragmatic-programmer",
     slug: "read-the-pragmatic-programmer",
     title: "Read The Pragmatic Programmer",
     imageUrl: "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&fit=crop&auto=format",
@@ -523,6 +557,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-join-a-local-hack-night",
     slug: "join-a-local-hack-night",
     title: "Join a Local Hack Night",
     imageUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&fit=crop&auto=format",
@@ -538,6 +573,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-contribute-your-first-open-source-pr",
     slug: "contribute-your-first-open-source-pr",
     title: "Contribute Your First Open Source PR",
     imageUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&fit=crop&auto=format",
@@ -553,6 +589,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-run-a-kitchen-chemistry-experiment",
     slug: "run-a-kitchen-chemistry-experiment",
     title: "Run a Kitchen Chemistry Experiment",
     imageUrl: "https://images.unsplash.com/photo-1532187643603-ba119ca4109e?w=800&fit=crop&auto=format",
@@ -568,6 +605,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-read-cosmos-by-carl-sagan",
     slug: "read-cosmos-by-carl-sagan",
     title: "Read Cosmos by Carl Sagan",
     imageUrl: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=800&fit=crop&auto=format",
@@ -583,6 +621,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-track-a-citizen-science-project",
     slug: "track-a-citizen-science-project",
     title: "Track a Citizen Science Project",
     imageUrl: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=800&fit=crop&auto=format",
@@ -598,6 +637,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-hike-to-a-geological-formation",
     slug: "hike-to-a-geological-formation",
     title: "Hike to a Geological Formation",
     imageUrl: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800&fit=crop&auto=format",
@@ -613,6 +653,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-apply-to-a-lab-volunteer-program",
     slug: "apply-to-a-lab-volunteer-program",
     title: "Apply to a Lab Volunteer Program",
     imageUrl: "https://images.unsplash.com/photo-1532187643603-ba119ca4109e?w=800&fit=crop&auto=format",
@@ -628,6 +669,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-start-an-indoor-herb-garden",
     slug: "start-an-indoor-herb-garden",
     title: "Start an Indoor Herb Garden",
     imageUrl: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=800&fit=crop&auto=format",
@@ -643,6 +685,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-spend-an-hour-forest-bathing",
     slug: "spend-an-hour-forest-bathing",
     title: "Spend an Hour Forest Bathing",
     imageUrl: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800&fit=crop&auto=format",
@@ -658,6 +701,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-identify-ten-local-plant-species",
     slug: "identify-ten-local-plant-species",
     title: "Identify Ten Local Plant Species",
     imageUrl: "https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?w=800&fit=crop&auto=format",
@@ -673,6 +717,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-volunteer-for-a-trail-cleanup",
     slug: "volunteer-for-a-trail-cleanup",
     title: "Volunteer for a Trail Cleanup",
     imageUrl: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&fit=crop&auto=format",
@@ -688,6 +733,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-camp-solo-for-a-single-night",
     slug: "camp-solo-for-a-single-night",
     title: "Camp Solo for a Single Night",
     imageUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&fit=crop&auto=format",
@@ -703,6 +749,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-watch-a-directors-full-filmography",
     slug: "watch-a-directors-full-filmography",
     title: "Watch a Director's Full Filmography",
     imageUrl: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800&fit=crop&auto=format",
@@ -718,6 +765,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-host-a-themed-film-night",
     slug: "host-a-themed-film-night",
     title: "Host a Themed Film Night",
     imageUrl: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800&fit=crop&auto=format",
@@ -733,6 +781,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-pitch-a-tv-pilot-logline",
     slug: "pitch-a-tv-pilot-logline",
     title: "Pitch a TV Pilot Logline",
     imageUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&fit=crop&auto=format",
@@ -748,6 +797,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-reflect-on-your-five-favorite-films",
     slug: "reflect-on-your-five-favorite-films",
     title: "Reflect on Your Five Favorite Films",
     imageUrl: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=800&fit=crop&auto=format",
@@ -763,6 +813,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-audition-for-community-theater",
     slug: "audition-for-community-theater",
     title: "Audition for Community Theater",
     imageUrl: "https://images.unsplash.com/photo-1503095396549-807759245b35?w=800&fit=crop&auto=format",
@@ -778,6 +829,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-set-piece-for-a-production",
     slug: "build-a-set-piece-for-a-production",
     title: "Build a Set Piece for a Production",
     imageUrl: "https://images.unsplash.com/photo-1503095396549-807759245b35?w=800&fit=crop&auto=format",
@@ -793,6 +845,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-write-a-10-minute-play",
     slug: "write-a-10-minute-play",
     title: "Write a 10-Minute Play",
     imageUrl: "https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=800&fit=crop&auto=format",
@@ -808,6 +861,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-run-an-improv-night-with-friends",
     slug: "run-an-improv-night-with-friends",
     title: "Run an Improv Night With Friends",
     imageUrl: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800&fit=crop&auto=format",
@@ -823,6 +877,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-direct-a-staged-reading",
     slug: "direct-a-staged-reading",
     title: "Direct a Staged Reading",
     imageUrl: "https://images.unsplash.com/photo-1503095396549-807759245b35?w=800&fit=crop&auto=format",
@@ -838,6 +893,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-take-a-pottery-wheel-class",
     slug: "take-a-pottery-wheel-class",
     title: "Take a Pottery Wheel Class",
     imageUrl: "https://images.unsplash.com/photo-1515377905703-c4788e51af15?w=800&fit=crop&auto=format",
@@ -853,6 +909,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-sketch-in-a-public-park",
     slug: "sketch-in-a-public-park",
     title: "Sketch in a Public Park",
     imageUrl: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=800&fit=crop&auto=format",
@@ -868,6 +925,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-curate-a-gallery-wall-in-your-home",
     slug: "curate-a-gallery-wall-in-your-home",
     title: "Curate a Gallery Wall in Your Home",
     imageUrl: "https://images.unsplash.com/photo-1513694203232-719a280e022f?w=800&fit=crop&auto=format",
@@ -883,6 +941,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-sell-a-piece-at-a-local-market",
     slug: "sell-a-piece-at-a-local-market",
     title: "Sell a Piece at a Local Market",
     imageUrl: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&fit=crop&auto=format",
@@ -898,6 +957,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-draft-a-personal-essay",
     slug: "draft-a-personal-essay",
     title: "Draft a Personal Essay",
     imageUrl: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&fit=crop&auto=format",
@@ -913,6 +973,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-co-write-a-story-with-a-friend",
     slug: "co-write-a-story-with-a-friend",
     title: "Co-Write a Story With a Friend",
     imageUrl: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&fit=crop&auto=format",
@@ -928,6 +989,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-try-stream-of-consciousness-daily",
     slug: "try-stream-of-consciousness-daily",
     title: "Try Stream-of-Consciousness Daily",
     imageUrl: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&fit=crop&auto=format",
@@ -943,6 +1005,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-pitch-a-magazine-feature-article",
     slug: "pitch-a-magazine-feature-article",
     title: "Pitch a Magazine Feature Article",
     imageUrl: "https://images.unsplash.com/photo-1495020689067-958852a7765e?w=800&fit=crop&auto=format",
@@ -958,6 +1021,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-travel-for-writing-inspiration",
     slug: "travel-for-writing-inspiration",
     title: "Travel for Writing Inspiration",
     imageUrl: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&fit=crop&auto=format",
@@ -973,6 +1037,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-take-a-beginner-salsa-class",
     slug: "take-a-beginner-salsa-class",
     title: "Take a Beginner Salsa Class",
     imageUrl: "https://images.unsplash.com/photo-1504609773096-104ff2c73ba4?w=800&fit=crop&auto=format",
@@ -988,6 +1053,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-learn-a-tiktok-choreography",
     slug: "learn-a-tiktok-choreography",
     title: "Learn a TikTok Choreography",
     imageUrl: "https://images.unsplash.com/photo-1504609773096-104ff2c73ba4?w=800&fit=crop&auto=format",
@@ -1003,6 +1069,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-attend-a-friday-night-dance-social",
     slug: "attend-a-friday-night-dance-social",
     title: "Attend a Friday Night Dance Social",
     imageUrl: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&fit=crop&auto=format",
@@ -1018,6 +1085,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-choreograph-a-30-second-routine",
     slug: "choreograph-a-30-second-routine",
     title: "Choreograph a 30-Second Routine",
     imageUrl: "https://images.unsplash.com/photo-1504609773096-104ff2c73ba4?w=800&fit=crop&auto=format",
@@ -1033,6 +1101,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-study-the-history-of-modern-dance",
     slug: "study-the-history-of-modern-dance",
     title: "Study the History of Modern Dance",
     imageUrl: "https://images.unsplash.com/photo-1504609773096-104ff2c73ba4?w=800&fit=crop&auto=format",
@@ -1048,6 +1117,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-ride-a-new-20-mile-loop",
     slug: "ride-a-new-20-mile-loop",
     title: "Ride a New 20-Mile Loop",
     imageUrl: "https://images.unsplash.com/photo-1507035895480-2b3156c31fc8?w=800&fit=crop&auto=format",
@@ -1063,6 +1133,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-up-a-used-bike-frame",
     slug: "build-up-a-used-bike-frame",
     title: "Build Up a Used Bike Frame",
     imageUrl: "https://images.unsplash.com/photo-1517649763962-0c623066013b?w=800&fit=crop&auto=format",
@@ -1078,6 +1149,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-join-a-sunday-group-ride",
     slug: "join-a-sunday-group-ride",
     title: "Join a Sunday Group Ride",
     imageUrl: "https://images.unsplash.com/photo-1517649763962-0c623066013b?w=800&fit=crop&auto=format",
@@ -1093,6 +1165,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-race-your-first-local-crit",
     slug: "race-your-first-local-crit",
     title: "Race Your First Local Crit",
     imageUrl: "https://images.unsplash.com/photo-1541625602330-2277a4c46182?w=800&fit=crop&auto=format",
@@ -1108,6 +1181,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-cycle-through-a-national-park",
     slug: "cycle-through-a-national-park",
     title: "Cycle Through a National Park",
     imageUrl: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&fit=crop&auto=format",
@@ -1123,6 +1197,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-hike-a-sunrise-summit",
     slug: "hike-a-sunrise-summit",
     title: "Hike a Sunrise Summit",
     imageUrl: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800&fit=crop&auto=format",
@@ -1138,6 +1213,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-plan-a-three-day-backpacking-trip",
     slug: "plan-a-three-day-backpacking-trip",
     title: "Plan a Three-Day Backpacking Trip",
     imageUrl: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&fit=crop&auto=format",
@@ -1153,6 +1229,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-lead-a-friend-on-their-first-hike",
     slug: "lead-a-friend-on-their-first-hike",
     title: "Lead a Friend on Their First Hike",
     imageUrl: "https://images.unsplash.com/photo-1551632811-561732d1e306?w=800&fit=crop&auto=format",
@@ -1168,6 +1245,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-photograph-a-trail-in-a-series",
     slug: "photograph-a-trail-in-a-series",
     title: "Photograph a Trail in a Series",
     imageUrl: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&fit=crop&auto=format",
@@ -1183,6 +1261,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-journal-at-a-mountain-overlook",
     slug: "journal-at-a-mountain-overlook",
     title: "Journal at a Mountain Overlook",
     imageUrl: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800&fit=crop&auto=format",
@@ -1198,6 +1277,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-plan-a-weekend-solo-trip",
     slug: "plan-a-weekend-solo-trip",
     title: "Plan a Weekend Solo Trip",
     imageUrl: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=800&fit=crop&auto=format",
@@ -1213,6 +1293,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-travel-photo-book",
     slug: "build-a-travel-photo-book",
     title: "Build a Travel Photo Book",
     imageUrl: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800&fit=crop&auto=format",
@@ -1228,6 +1309,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-learn-50-words-in-a-new-language",
     slug: "learn-50-words-in-a-new-language",
     title: "Learn 50 Words in a New Language",
     imageUrl: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&fit=crop&auto=format",
@@ -1243,6 +1325,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-host-a-couchsurfer-for-a-weekend",
     slug: "host-a-couchsurfer-for-a-weekend",
     title: "Host a Couchsurfer for a Weekend",
     imageUrl: "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800&fit=crop&auto=format",
@@ -1258,6 +1341,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-apply-to-be-a-travel-writer",
     slug: "apply-to-be-a-travel-writer",
     title: "Apply to Be a Travel Writer",
     imageUrl: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&fit=crop&auto=format",
@@ -1273,6 +1357,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-morning-routine",
     slug: "build-a-morning-routine",
     title: "Build a Morning Routine",
     imageUrl: "https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=800&fit=crop&auto=format",
@@ -1288,6 +1373,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-take-a-yin-yoga-class",
     slug: "take-a-yin-yoga-class",
     title: "Take a Yin Yoga Class",
     imageUrl: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&fit=crop&auto=format",
@@ -1303,6 +1389,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-track-your-sleep-for-two-weeks",
     slug: "track-your-sleep-for-two-weeks",
     title: "Track Your Sleep for Two Weeks",
     imageUrl: "https://images.unsplash.com/photo-1495195134817-aeb325a55b65?w=800&fit=crop&auto=format",
@@ -1318,6 +1405,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-become-a-certified-yoga-teacher",
     slug: "become-a-certified-yoga-teacher",
     title: "Become a Certified Yoga Teacher",
     imageUrl: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&fit=crop&auto=format",
@@ -1333,6 +1421,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-backyard-telescope-mount",
     slug: "build-a-backyard-telescope-mount",
     title: "Build a Backyard Telescope Mount",
     imageUrl: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=800&fit=crop&auto=format",
@@ -1348,6 +1437,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-reflect-on-the-cosmos-under-the-night-sky",
     slug: "reflect-on-the-cosmos-under-the-night-sky",
     title: "Reflect on the Cosmos Under the Night Sky",
     imageUrl: "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=800&fit=crop&auto=format",
@@ -1363,6 +1453,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-photograph-the-milky-way",
     slug: "photograph-the-milky-way",
     title: "Photograph the Milky Way",
     imageUrl: "https://images.unsplash.com/photo-1502134249126-9f3755a50d78?w=800&fit=crop&auto=format",
@@ -1378,6 +1469,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-follow-a-tech-deep-dive-channel-for-a-month",
     slug: "follow-a-tech-deep-dive-channel-for-a-month",
     title: "Follow a Tech Deep-Dive Channel for a Month",
     imageUrl: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&fit=crop&auto=format",
@@ -1393,6 +1485,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-3d-print-a-custom-phone-stand",
     slug: "3d-print-a-custom-phone-stand",
     title: "3D Print a Custom Phone Stand",
     imageUrl: "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&fit=crop&auto=format",
@@ -1408,6 +1501,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-simple-arduino-robot",
     slug: "build-a-simple-arduino-robot",
     title: "Build a Simple Arduino Robot",
     imageUrl: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&fit=crop&auto=format",
@@ -1423,6 +1517,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-detail-your-car-to-showroom-standard",
     slug: "detail-your-car-to-showroom-standard",
     title: "Detail Your Car to Showroom Standard",
     imageUrl: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=800&fit=crop&auto=format",
@@ -1438,6 +1533,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-attend-a-weekend-track-day",
     slug: "attend-a-weekend-track-day",
     title: "Attend a Weekend Track Day",
     imageUrl: "https://images.unsplash.com/photo-1502877338535-766e1452684a?w=800&fit=crop&auto=format",
@@ -1453,6 +1549,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-get-your-motorcycle-license",
     slug: "get-your-motorcycle-license",
     title: "Get Your Motorcycle License",
     imageUrl: "https://images.unsplash.com/photo-1517846693594-1567da72af75?w=800&fit=crop&auto=format",
@@ -1468,6 +1565,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-plan-a-coastal-motorcycle-road-trip",
     slug: "plan-a-coastal-motorcycle-road-trip",
     title: "Plan a Coastal Motorcycle Road Trip",
     imageUrl: "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?w=800&fit=crop&auto=format",
@@ -1483,6 +1581,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-take-an-intro-flight-lesson",
     slug: "take-an-intro-flight-lesson",
     title: "Take an Intro Flight Lesson",
     imageUrl: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=800&fit=crop&auto=format",
@@ -1498,6 +1597,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-remote-control-plane",
     slug: "build-a-remote-control-plane",
     title: "Build a Remote-Control Plane",
     imageUrl: "https://images.unsplash.com/photo-1474302770737-173ee21bab63?w=800&fit=crop&auto=format",
@@ -1513,6 +1613,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-join-a-recreational-soccer-league",
     slug: "join-a-recreational-soccer-league",
     title: "Join a Recreational Soccer League",
     imageUrl: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=800&fit=crop&auto=format",
@@ -1528,6 +1629,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-attend-a-live-sporting-event",
     slug: "attend-a-live-sporting-event",
     title: "Attend a Live Sporting Event",
     imageUrl: "https://images.unsplash.com/photo-1508098682722-e99c643e7485?w=800&fit=crop&auto=format",
@@ -1543,6 +1645,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-join-a-local-running-club",
     slug: "join-a-local-running-club",
     title: "Join a Local Running Club",
     imageUrl: "https://images.unsplash.com/photo-1483721310020-03333e577078?w=800&fit=crop&auto=format",
@@ -1558,6 +1661,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-try-an-indoor-bouldering-gym",
     slug: "try-an-indoor-bouldering-gym",
     title: "Try an Indoor Bouldering Gym",
     imageUrl: "https://images.unsplash.com/photo-1522163182402-834f871fd851?w=800&fit=crop&auto=format",
@@ -1573,6 +1677,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-take-an-outdoor-rock-climbing-course",
     slug: "take-an-outdoor-rock-climbing-course",
     title: "Take an Outdoor Rock Climbing Course",
     imageUrl: "https://images.unsplash.com/photo-1522163182402-834f871fd851?w=800&fit=crop&auto=format",
@@ -1588,6 +1693,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-host-a-monthly-board-game-night",
     slug: "host-a-monthly-board-game-night",
     title: "Host a Monthly Board Game Night",
     imageUrl: "https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?w=800&fit=crop&auto=format",
@@ -1603,6 +1709,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-solo-through-a-complex-strategy-game",
     slug: "solo-through-a-complex-strategy-game",
     title: "Solo Through a Complex Strategy Game",
     imageUrl: "https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?w=800&fit=crop&auto=format",
@@ -1618,6 +1725,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-visit-five-local-independent-cafes",
     slug: "visit-five-local-independent-cafes",
     title: "Visit Five Local Independent Cafes",
     imageUrl: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=800&fit=crop&auto=format",
@@ -1633,6 +1741,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-curate-a-capsule-wardrobe",
     slug: "curate-a-capsule-wardrobe",
     title: "Curate a Capsule Wardrobe",
     imageUrl: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?w=800&fit=crop&auto=format",
@@ -1648,6 +1757,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-thrift-a-full-outfit-under-20",
     slug: "thrift-a-full-outfit-under-20",
     title: "Thrift a Full Outfit Under $20",
     imageUrl: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&fit=crop&auto=format",
@@ -1663,6 +1773,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-car-camp-at-a-state-park",
     slug: "car-camp-at-a-state-park",
     title: "Car Camp at a State Park",
     imageUrl: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&fit=crop&auto=format",
@@ -1678,6 +1789,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-master-three-essential-wilderness-skills",
     slug: "master-three-essential-wilderness-skills",
     title: "Master Three Essential Wilderness Skills",
     imageUrl: "https://images.unsplash.com/photo-1472396961693-142e6e269027?w=800&fit=crop&auto=format",
@@ -1693,6 +1805,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-read-thinking-fast-and-slow",
     slug: "read-thinking-fast-and-slow",
     title: "Read Thinking, Fast and Slow",
     imageUrl: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800&fit=crop&auto=format",
@@ -1708,6 +1821,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-try-cognitive-behavioral-journaling",
     slug: "try-cognitive-behavioral-journaling",
     title: "Try Cognitive Behavioral Journaling",
     imageUrl: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&fit=crop&auto=format",
@@ -1723,6 +1837,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-work-through-platos-republic",
     slug: "work-through-platos-republic",
     title: "Work Through Plato's Republic",
     imageUrl: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800&fit=crop&auto=format",
@@ -1738,6 +1853,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-join-an-online-philosophy-discussion-group",
     slug: "join-an-online-philosophy-discussion-group",
     title: "Join an Online Philosophy Discussion Group",
     imageUrl: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&fit=crop&auto=format",
@@ -1753,6 +1869,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-visit-a-local-historical-museum",
     slug: "visit-a-local-historical-museum",
     title: "Visit a Local Historical Museum",
     imageUrl: "https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=800&fit=crop&auto=format",
@@ -1768,6 +1885,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-research-your-family-genealogy",
     slug: "research-your-family-genealogy",
     title: "Research Your Family Genealogy",
     imageUrl: "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=800&fit=crop&auto=format",
@@ -1783,6 +1901,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-start-a-30-day-duolingo-streak",
     slug: "start-a-30-day-duolingo-streak",
     title: "Start a 30-Day Duolingo Streak",
     imageUrl: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&fit=crop&auto=format",
@@ -1798,6 +1917,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-find-a-language-exchange-partner",
     slug: "find-a-language-exchange-partner",
     title: "Find a Language Exchange Partner",
     imageUrl: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=800&fit=crop&auto=format",
@@ -1813,6 +1933,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-write-a-one-page-business-plan",
     slug: "write-a-one-page-business-plan",
     title: "Write a One-Page Business Plan",
     imageUrl: "https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?w=800&fit=crop&auto=format",
@@ -1828,6 +1949,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-attend-a-local-entrepreneur-meetup",
     slug: "attend-a-local-entrepreneur-meetup",
     title: "Attend a Local Entrepreneur Meetup",
     imageUrl: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&fit=crop&auto=format",
@@ -1843,6 +1965,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-personal-budget-spreadsheet",
     slug: "build-a-personal-budget-spreadsheet",
     title: "Build a Personal Budget Spreadsheet",
     imageUrl: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=800&fit=crop&auto=format",
@@ -1858,6 +1981,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-read-the-psychology-of-money",
     slug: "read-the-psychology-of-money",
     title: "Read The Psychology of Money",
     imageUrl: "https://images.unsplash.com/photo-1520607162513-77705c0f0d4a?w=800&fit=crop&auto=format",
@@ -1873,6 +1997,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-volunteer-to-lead-a-community-project",
     slug: "volunteer-to-lead-a-community-project",
     title: "Volunteer to Lead a Community Project",
     imageUrl: "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800&fit=crop&auto=format",
@@ -1888,6 +2013,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-read-extreme-ownership",
     slug: "read-extreme-ownership",
     title: "Read Extreme Ownership",
     imageUrl: "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=800&fit=crop&auto=format",
@@ -1903,6 +2029,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-complete-a-10-day-vipassana-course",
     slug: "complete-a-10-day-vipassana-course",
     title: "Complete a 10-Day Vipassana Course",
     imageUrl: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&fit=crop&auto=format",
@@ -1918,6 +2045,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-set-up-a-daily-5-minute-breath-practice",
     slug: "set-up-a-daily-5-minute-breath-practice",
     title: "Set Up a Daily 5-Minute Breath Practice",
     imageUrl: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&fit=crop&auto=format",
@@ -1933,6 +2061,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-enroll-in-a-free-online-course",
     slug: "enroll-in-a-free-online-course",
     title: "Enroll in a Free Online Course",
     imageUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&fit=crop&auto=format",
@@ -1948,6 +2077,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-teach-a-skill-to-someone-you-know",
     slug: "teach-a-skill-to-someone-you-know",
     title: "Teach a Skill to Someone You Know",
     imageUrl: "https://images.unsplash.com/photo-1513258496099-48168024aec0?w=800&fit=crop&auto=format",
@@ -1963,6 +2093,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-attend-a-neighborhood-association-meeting",
     slug: "attend-a-neighborhood-association-meeting",
     title: "Attend a Neighborhood Association Meeting",
     imageUrl: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&fit=crop&auto=format",
@@ -1978,6 +2109,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-organize-a-block-party",
     slug: "organize-a-block-party",
     title: "Organize a Block Party",
     imageUrl: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&fit=crop&auto=format",
@@ -1993,6 +2125,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-sign-up-with-a-local-food-bank",
     slug: "sign-up-with-a-local-food-bank",
     title: "Sign Up With a Local Food Bank",
     imageUrl: "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?w=800&fit=crop&auto=format",
@@ -2008,6 +2141,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-mentor-a-high-school-student",
     slug: "mentor-a-high-school-student",
     title: "Mentor a High School Student",
     imageUrl: "https://images.unsplash.com/photo-1513258496099-48168024aec0?w=800&fit=crop&auto=format",
@@ -2023,6 +2157,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-build-a-wooden-bookshelf-from-scratch",
     slug: "build-a-wooden-bookshelf-from-scratch",
     title: "Build a Wooden Bookshelf From Scratch",
     imageUrl: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800&fit=crop&auto=format",
@@ -2038,6 +2173,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-rewire-a-vintage-lamp",
     slug: "rewire-a-vintage-lamp",
     title: "Rewire a Vintage Lamp",
     imageUrl: "https://images.unsplash.com/photo-1519710164239-da123dc03ef4?w=800&fit=crop&auto=format",
@@ -2053,6 +2189,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-redesign-a-room-with-no-new-purchases",
     slug: "redesign-a-room-with-no-new-purchases",
     title: "Redesign a Room With No New Purchases",
     imageUrl: "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?w=800&fit=crop&auto=format",
@@ -2068,6 +2205,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-learn-the-basics-of-interior-design",
     slug: "learn-the-basics-of-interior-design",
     title: "Learn the Basics of Interior Design",
     imageUrl: "https://images.unsplash.com/photo-1484154218962-a197022b5858?w=800&fit=crop&auto=format",
@@ -2083,6 +2221,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-start-a-vinyl-record-collection",
     slug: "start-a-vinyl-record-collection",
     title: "Start a Vinyl Record Collection",
     imageUrl: "https://images.unsplash.com/photo-1596633313465-1256feb1c6d9?w=800&fit=crop&auto=format",
@@ -2098,6 +2237,7 @@ export const RECOMMENDATIONS: Activity[] = [
     ]
   },
   {
+    id: "activity-spend-a-month-visiting-antique-markets",
     slug: "spend-a-month-visiting-antique-markets",
     title: "Spend a Month Visiting Antique Markets",
     imageUrl: "https://images.unsplash.com/photo-1511578314322-379afb476865?w=800&fit=crop&auto=format",

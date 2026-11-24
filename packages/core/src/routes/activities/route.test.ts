@@ -7,6 +7,7 @@ import { createMocks } from "../../test-utils/mocks.js"
 import { setupTestApp } from "../../test-utils/test-app.js"
 
 const activity: Activity = {
+  id: "activity-stargaze-from-a-rooftop",
   slug: "stargaze-from-a-rooftop",
   title: "Stargaze From a Rooftop",
   imageUrl: "https://example.com/stargaze.jpg",

@@ -11,6 +11,7 @@ export type SanityClientConfig = {
 }
 
 const ACTIVITIES_QUERY = `*[_type == "activity" && defined(slug.current) && defined(title)]{
+  "id": _id,
   "slug": slug.current,
   title,
   "imageUrl": imageUrl.asset->url + "?w=800&fit=crop&auto=format",

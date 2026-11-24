@@ -8,6 +8,7 @@ import { pickOnePerInterest } from "./interest-pass.js"
 
 const makeTop = (slug: string, field: ActivityField, type: ActivityType, score: number): BucketedRecommendation => ({
   rec: {
+    id: slug,
     slug,
     title: slug,
     imageUrl: "",

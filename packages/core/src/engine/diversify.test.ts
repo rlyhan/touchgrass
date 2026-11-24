@@ -12,6 +12,7 @@ const makeRec = (
   score: number,
 ): ScoredRecommendation => ({
   rec: {
+    id: slug,
     slug,
     title: slug,
     imageUrl: "",

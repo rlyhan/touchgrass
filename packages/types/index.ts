@@ -214,6 +214,7 @@ export type ActivityTip = {
 }
 
 export type Activity = {
+  id: string
   slug: string
   title: string
   imageUrl: string

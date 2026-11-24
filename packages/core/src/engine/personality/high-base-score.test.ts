@@ -10,6 +10,7 @@ const makeRec = (
   related_types?: Activity["related_types"],
   slug = "test",
 ): Activity => ({
+  id: slug,
   slug,
   title: "Test",
   imageUrl: "",

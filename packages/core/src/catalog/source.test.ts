@@ -17,6 +17,7 @@ test("Sanity activities with a matching slug override the mock's fields", async 
   const target = RECOMMENDATIONS[0]
   assert.ok(target, "expected at least one mock")
   const override: SanityActivity = {
+    id: target.id,
     slug: target.slug,
     title: "Title From Sanity",
   }
@@ -33,6 +34,7 @@ test("null/undefined Sanity fields fall through to the mock value", async () => 
   assert.ok(target, "expected at least one mock")
   // Simulates a partially-migrated Sanity doc: title set, image not uploaded yet.
   const partial = {
+    id: target.id,
     slug: target.slug,
     title: "Title From Sanity",
     imageUrl: null,
@@ -48,6 +50,7 @@ test("null/undefined Sanity fields fall through to the mock value", async () => 
 
 test("Sanity-only activities (no matching mock) pass through as-is", async () => {
   const sanityOnly: SanityActivity = {
+    id: "activity-brand-new-sanity-activity",
     slug: "brand-new-sanity-activity",
     title: "Brand New",
     imageUrl: "https://example.com/new.jpg",
@@ -66,6 +69,7 @@ test("instructions from Sanity are merged onto a matching mock", async () => {
   const target = RECOMMENDATIONS[0]
   assert.ok(target, "expected at least one mock")
   const override: SanityActivity = {
+    id: target.id,
     slug: target.slug,
     title: target.title,
     instructions: [
@@ -85,6 +89,7 @@ test("null instructions from Sanity fall through to the mock's value", async () 
   const target = RECOMMENDATIONS[0]
   assert.ok(target, "expected at least one mock")
   const partial = {
+    id: target.id,
     slug: target.slug,
     title: target.title,
     instructions: null,
@@ -102,6 +107,7 @@ test("Sanity-only activities with null optional fields are included (not dropped
   // so without the nullish→undefined transform these would fail activitySchema
   // and be silently dropped, producing a 404 on the detail route.
   const sanityOnly = {
+    id: "activity-shoot-a-60-second-short-film",
     slug: "shoot-a-60-second-short-film",
     title: "Shoot a 60-Second Short Film",
     imageUrl: "https://cdn.sanity.io/images/example.jpg",
@@ -126,6 +132,7 @@ test("Sanity-only activities with null optional fields are included (not dropped
 test("Sanity-only activities missing required Activity fields are dropped", async () => {
   // Only title + slug — missing imageUrl, type, field, estimated_time.
   const incomplete: SanityActivity = {
+    id: "activity-incomplete-sanity-only",
     slug: "incomplete-sanity-only",
     title: "Incomplete",
   }
@@ -140,6 +147,7 @@ test("merged result has no duplicates by slug", async () => {
   const target = RECOMMENDATIONS[0]
   assert.ok(target, "expected at least one mock")
   const override: SanityActivity = {
+    id: target.id,
     slug: target.slug,
     title: "Override",
   }
