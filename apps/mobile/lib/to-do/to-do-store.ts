@@ -1,8 +1,14 @@
 // A module-level store of the user's to-do activity IDs, so every card on every screen shows the same
 // added state. Toggles update it immediately and roll back if the request fails.
 import { useEffect, useSyncExternalStore } from "react"
+import Toast from "react-native-toast-message"
 
 import { addToTodoList, fetchTodoList, removeFromTodoList } from "./api"
+
+const ADDED_MESSAGE = "Added to your To-Do list."
+const REMOVED_MESSAGE = "Removed from your To-Do list."
+const ADD_FAILED_MESSAGE = "There was an error adding this activity to your To-Do list. Please try again later."
+const REMOVE_FAILED_MESSAGE = "There was an error removing this activity from your To-Do list. Please try again later."
 
 let todoList: readonly string[] = []
 let loadState: "idle" | "loading" | "loaded" = "idle"
@@ -53,9 +59,13 @@ export async function toggleTodoListItem(activityId: string): Promise<void> {
   setTodoList(wasInList ? withoutActivity() : [...todoList, activityId])
   try {
     const saved = wasInList ? await removeFromTodoList(activityId) : await addToTodoList(activityId)
-    if (generation === clearCount) setTodoList(saved)
+    if (generation !== clearCount) return
+    setTodoList(saved)
+    Toast.show({ type: wasInList ? "info" : "success", text1: wasInList ? REMOVED_MESSAGE : ADDED_MESSAGE, visibilityTime: 3000 })
   } catch {
-    if (generation === clearCount) setTodoList(wasInList ? [...todoList, activityId] : withoutActivity())
+    if (generation !== clearCount) return
+    setTodoList(wasInList ? [...todoList, activityId] : withoutActivity())
+    Toast.show({ type: "error", text1: wasInList ? REMOVE_FAILED_MESSAGE : ADD_FAILED_MESSAGE, visibilityTime: 5000 })
   }
 }
 

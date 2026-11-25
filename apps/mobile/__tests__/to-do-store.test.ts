@@ -4,14 +4,21 @@ jest.mock("@/lib/to-do/api", () => ({
   removeFromTodoList: jest.fn(),
 }))
 
+jest.mock("react-native-toast-message", () => ({
+  __esModule: true,
+  default: { show: jest.fn() },
+}))
+
 import { act, renderHook, waitFor } from "@testing-library/react-native"
 
 import { addToTodoList, fetchTodoList, removeFromTodoList } from "@/lib/to-do/api"
 import { clearTodoStore, toggleTodoListItem, useTodoList } from "@/lib/to-do/to-do-store"
+import Toast from "react-native-toast-message"
 
 const mockFetchTodoList = jest.mocked(fetchTodoList)
 const mockAddToTodoList = jest.mocked(addToTodoList)
 const mockRemoveFromTodoList = jest.mocked(removeFromTodoList)
+const mockShowToast = jest.mocked(Toast.show)
 
 const pedalboardId = "activity-build-a-guitar-pedalboard"
 const boxingId = "activity-join-a-beginner-boxing-class"
@@ -48,6 +55,11 @@ describe("to-do store", () => {
     await act(async () => resolveAdd([pedalboardId, boxingId]))
     expect(mockAddToTodoList).toHaveBeenCalledWith(boxingId)
     expect(result.current).toEqual([pedalboardId, boxingId])
+    expect(mockShowToast).toHaveBeenCalledWith({
+      type: "success",
+      text1: "Added to your To-Do list.",
+      visibilityTime: 3000,
+    })
   })
 
   it("removes an activity that is already in the list", async () => {
@@ -58,6 +70,11 @@ describe("to-do store", () => {
 
     expect(mockRemoveFromTodoList).toHaveBeenCalledWith(pedalboardId)
     expect(result.current).toEqual([boxingId])
+    expect(mockShowToast).toHaveBeenCalledWith({
+      type: "info",
+      text1: "Removed from your To-Do list.",
+      visibilityTime: 3000,
+    })
   })
 
   it("rolls the change back when the request fails", async () => {
@@ -67,6 +84,25 @@ describe("to-do store", () => {
     await act(() => toggleTodoListItem(boxingId))
 
     expect(result.current).toEqual([pedalboardId])
+    expect(mockShowToast).toHaveBeenCalledWith({
+      type: "error",
+      text1: "There was an error adding this activity to your To-Do list. Please try again later.",
+      visibilityTime: 5000,
+    })
+  })
+
+  it("rolls back a failed removal and shows the removal error", async () => {
+    const { result } = await renderLoadedTodoList([pedalboardId])
+    mockRemoveFromTodoList.mockRejectedValueOnce(new Error("Network down"))
+
+    await act(() => toggleTodoListItem(pedalboardId))
+
+    expect(result.current).toEqual([pedalboardId])
+    expect(mockShowToast).toHaveBeenCalledWith({
+      type: "error",
+      text1: "There was an error removing this activity from your To-Do list. Please try again later.",
+      visibilityTime: 5000,
+    })
   })
 
   it("ignores a response that arrives after logout", async () => {
@@ -81,5 +117,6 @@ describe("to-do store", () => {
     await act(async () => resolveAdd([pedalboardId, boxingId]))
 
     expect(result.current).toEqual([])
+    expect(mockShowToast).not.toHaveBeenCalled()
   })
 })
