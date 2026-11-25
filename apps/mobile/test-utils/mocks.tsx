@@ -21,6 +21,12 @@ export const activityCardMock = {
   ActivityCard: ({ title }: { title: string }) => <Text testID="activity-card">{title}</Text>,
 }
 
+export const todoApiMock = {
+  fetchTodoList: jest.fn(() => Promise.resolve([])),
+  addToTodoList: jest.fn(() => Promise.resolve([])),
+  removeFromTodoList: jest.fn(() => Promise.resolve([])),
+}
+
 const iconCache = new Map<string, (props: object) => React.JSX.Element>()
 
 // Any icon renders as a View with a kebab-case testID, e.g. Lightbulb -> "lightbulb-icon".

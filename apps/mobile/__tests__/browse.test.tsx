@@ -21,6 +21,8 @@ jest.mock("expo-image", () => ({
   Image: { prefetch: jest.fn(() => Promise.resolve(true)) },
 }))
 
+jest.mock("@/lib/to-do/api", () => require("@/test-utils/mocks").todoApiMock)
+
 jest.mock("lucide-react-native", () => require("@/test-utils/mocks").lucideMock)
 
 jest.mock("react-native-safe-area-context", () => require("@/test-utils/mocks").safeAreaMock)

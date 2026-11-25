@@ -1,7 +1,9 @@
 import { Image } from "expo-image"
+import * as Haptics from "expo-haptics"
 import { LinearGradient } from "expo-linear-gradient"
+import { Check, List, Plus } from "lucide-react-native"
 import { useState } from "react"
-import { Platform, Text, View } from "react-native"
+import { Platform, Pressable, Text, View } from "react-native"
 
 import {
   TimeIcon,
@@ -36,6 +38,8 @@ interface ActivityCardProps {
   estimatedTime?: string
   size?: "default" | "large"
   matchLabel?: MatchLabel
+  inTodoList?: boolean
+  onTodoPress?: () => void
 }
 
 export function ActivityCard({
@@ -46,11 +50,18 @@ export function ActivityCard({
   estimatedTime,
   size = "default",
   matchLabel,
+  inTodoList = false,
+  onTodoPress,
 }: ActivityCardProps) {
   const TypeIcon = getActivityTypeIcon(type)
   const FieldIcon = getFieldIcon(field)
   const [imageError, setImageError] = useState(false)
   const isLarge = size === "large"
+
+  function handleTodoPress() {
+    Haptics.selectionAsync()
+    onTodoPress?.()
+  }
 
   return (
     <View className="rounded-2xl bg-white" style={cardShadow}>
@@ -76,11 +87,34 @@ export function ActivityCard({
             style={{ position: "absolute", inset: 0 }}
           />
           {matchLabel ? (
-            <View className="absolute left-3 right-3 top-3 items-end">
+            <View className="absolute left-3 top-3">
               <View className="rounded-2xl bg-emerald-800 px-3 py-1">
                 <Text className="text-xs font-semibold text-white">{matchLabelText(matchLabel)}</Text>
               </View>
             </View>
+          ) : null}
+          {onTodoPress ? (
+            <Pressable
+              onPress={handleTodoPress}
+              hitSlop={8}
+              className={`absolute right-3 top-3 h-10 w-10 items-center justify-center rounded-full ${inTodoList ? "bg-emerald-800" : "bg-white"}`}
+              accessibilityRole="button"
+              accessibilityLabel={inTodoList ? `Remove ${title} from to-do list` : `Add ${title} to to-do list`}
+              accessibilityState={{ selected: inTodoList }}
+            >
+              <View>
+                <List size={20} strokeWidth={2.5} color={inTodoList ? colors.white : colors.gray[900]} />
+                <View
+                  className={`absolute -right-2 -top-2 h-[18px] w-[18px] items-center justify-center rounded-full border-2 ${inTodoList ? "border-emerald-800 bg-white" : "border-white bg-gray-900"}`}
+                >
+                  {inTodoList ? (
+                    <Check size={10} strokeWidth={3.5} color={colors.emerald[800]} />
+                  ) : (
+                    <Plus size={10} strokeWidth={3.5} color={colors.white} />
+                  )}
+                </View>
+              </View>
+            </Pressable>
           ) : null}
           {isLarge ? (
             <View className="absolute bottom-0 left-0 right-0 p-5">
