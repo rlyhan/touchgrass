@@ -31,6 +31,10 @@ function getTodoListSnapshot() {
   return todoList
 }
 
+function getTodoListLoadedSnapshot() {
+  return loadState === "loaded"
+}
+
 function setTodoList(ids: readonly string[]) {
   todoList = ids
   notify()
@@ -81,4 +85,8 @@ export function useTodoList(): readonly string[] {
     loadTodoListIfMissing()
   }, [])
   return useSyncExternalStore(subscribe, getTodoListSnapshot, getTodoListSnapshot)
+}
+
+export function useTodoListLoaded(): boolean {
+  return useSyncExternalStore(subscribe, getTodoListLoadedSnapshot, getTodoListLoadedSnapshot)
 }

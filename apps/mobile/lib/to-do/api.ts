@@ -1,6 +1,7 @@
 import { UnauthenticatedError } from "@/lib/auth/errors"
 import { authedFetch } from "@/lib/auth/fetch"
 import { apiUrl } from "@/lib/config"
+import type { Activity } from "@touchgrass/types"
 
 export async function fetchTodoList(): Promise<string[]> {
   const response = await authedFetch(apiUrl("/profile"))
@@ -11,6 +12,17 @@ export async function fetchTodoList(): Promise<string[]> {
   }
   const { profile } = (await response.json()) as { profile: { todoList: string[] } }
   return profile.todoList
+}
+
+export async function fetchTodoActivities(): Promise<Activity[]> {
+  const response = await authedFetch(apiUrl("/profile/to-do"))
+
+  if (response.status === 401) throw new UnauthenticatedError()
+  if (!response.ok) {
+    throw new Error(`Failed to load to-do activities (${response.status})`)
+  }
+  const { activities } = (await response.json()) as { activities: Activity[] }
+  return activities
 }
 
 export async function addToTodoList(activityId: string): Promise<string[]> {

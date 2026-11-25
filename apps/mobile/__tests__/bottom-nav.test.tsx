@@ -19,6 +19,14 @@ describe("BottomNav", () => {
     safeAreaInsets.bottom = 0
   })
 
+  it("renders the To-Do tab between Home and Browse", () => {
+    render(<BottomNav activeTab="home" onTabPress={jest.fn()} onMenuPress={jest.fn()} />)
+
+    const tabNames = screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)
+    expect(tabNames).toEqual(["Home", "To-Do", "Browse"])
+    expect(screen.getByTestId("list-icon")).toBeTruthy()
+  })
+
   it("renders a labelled tab for Home and Browse", () => {
     render(<BottomNav activeTab="home" onTabPress={jest.fn()} onMenuPress={jest.fn()} />)
 
