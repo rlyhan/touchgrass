@@ -24,7 +24,7 @@ describe("BottomNav", () => {
 
     const tabNames = screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)
     expect(tabNames).toEqual(["Home", "To-Do", "Browse"])
-    expect(screen.getByTestId("list-icon")).toBeTruthy()
+    expect(screen.getByTestId("clipboard-icon")).toBeTruthy()
   })
 
   it("renders a labelled tab for Home and Browse", () => {

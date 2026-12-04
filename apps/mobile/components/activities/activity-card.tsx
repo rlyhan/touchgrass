@@ -1,7 +1,7 @@
 import { Image } from "expo-image"
 import * as Haptics from "expo-haptics"
 import { LinearGradient } from "expo-linear-gradient"
-import { Check, List, Plus } from "lucide-react-native"
+import { Check, Clipboard, Plus } from "lucide-react-native"
 import { useState } from "react"
 import { Platform, Pressable, Text, View } from "react-native"
 
@@ -103,7 +103,7 @@ export function ActivityCard({
               accessibilityState={{ selected: inTodoList }}
             >
               <View>
-                <List size={20} strokeWidth={2.5} color={inTodoList ? colors.white : colors.gray[900]} />
+                <Clipboard size={20} strokeWidth={2.5} color={inTodoList ? colors.white : colors.gray[900]} />
                 <View
                   className={`absolute -right-2 -top-2 h-[18px] w-[18px] items-center justify-center rounded-full border-2 ${inTodoList ? "border-emerald-800 bg-white" : "border-white bg-gray-900"}`}
                 >

@@ -119,7 +119,7 @@ describe("ActivityCard to-do button", () => {
     render(<ActivityCard {...BASE_PROPS} onTodoPress={jest.fn()} />)
 
     expect(screen.getByLabelText(`Add ${ACTIVITY.title} to to-do list`)).toBeTruthy()
-    expect(screen.getByTestId("list-icon")).toBeTruthy()
+    expect(screen.getByTestId("clipboard-icon")).toBeTruthy()
     expect(screen.getByTestId("plus-icon")).toBeTruthy()
   })
 
@@ -127,7 +127,7 @@ describe("ActivityCard to-do button", () => {
     render(<ActivityCard {...BASE_PROPS} inTodoList onTodoPress={jest.fn()} />)
 
     expect(screen.getByLabelText(`Remove ${ACTIVITY.title} from to-do list`)).toBeTruthy()
-    expect(screen.getByTestId("list-icon")).toBeTruthy()
+    expect(screen.getByTestId("clipboard-icon")).toBeTruthy()
     expect(screen.getByTestId("check-icon")).toBeTruthy()
   })
 
