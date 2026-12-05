@@ -54,6 +54,8 @@ const ACTIVITY: Activity = {
   description: undefined,
   instructions: undefined,
   tips: undefined,
+  materials: undefined,
+  challenges: undefined,
 }
 const ACTIVITY_WITH_DESCRIPTION: Activity = {
   ...ACTIVITY,
@@ -89,6 +91,33 @@ const ACTIVITY_WITH_TIPS: Activity = {
   tips: [
     { key: "tip-a", description: "Start with a small board." },
     { key: "tip-b", description: "Use velcro for flexibility." },
+  ],
+}
+
+const ACTIVITY_WITH_MATERIALS: Activity = {
+  ...ACTIVITY,
+  materials: ["A blank notebook", "A pen"],
+}
+
+const ACTIVITY_WITH_CHALLENGES: Activity = {
+  ...ACTIVITY,
+  challenges: [
+    {
+      key: "choose-films",
+      title: "Choose a director and two films",
+      instructions: "Pick films you haven't seen.",
+      inputs: [{ key: "choices", label: "Which director and films did you choose?", kind: "short_text", required: true }],
+    },
+    {
+      key: "record-humming",
+      title: "Record a minute of humming",
+      inputs: [],
+    },
+    {
+      key: "cook-recipe",
+      title: "Cook your recipe",
+      inputs: [{ key: "changes", label: "What would you change?", kind: "long_text", required: true }],
+    },
   ],
 }
 
@@ -250,6 +279,63 @@ describe("ActivityDetailPage", () => {
       mockFetchActivityBySlug.mockResolvedValue(empty)
       render(<ActivityDetailPage />)
       expect(screen.queryByText("Instructions")).toBeNull()
+    })
+
+    it("lists the challenges as a checklist with only the first one enabled and described", () => {
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      expect(screen.getByText("Challenges")).toBeTruthy()
+      expect(screen.getByText("To complete this activity, complete the following challenges.")).toBeTruthy()
+      expect(screen.getByText("Choose a director and two films")).toBeTruthy()
+      expect(screen.getByText("Record a minute of humming")).toBeTruthy()
+      expect(screen.getByText("Cook your recipe")).toBeTruthy()
+      expect(screen.queryByText(/Asks for/)).toBeNull()
+      expect(screen.getByText("Pick films you haven't seen.")).toBeTruthy()
+      expect(screen.getAllByText("Tap to begin the challenge")).toHaveLength(1)
+      expect(screen.getByText("1")).toBeTruthy()
+      expect(screen.getByText("2")).toBeTruthy()
+      expect(screen.getByText("3")).toBeTruthy()
+      const items = screen.getAllByTestId("challenge-item")
+      expect(items.map((item) => item.props.className.includes("opacity-40"))).toEqual([false, true, true])
+    })
+
+    it("lists the materials as bullet points when present", () => {
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_MATERIALS)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_MATERIALS)
+      render(<ActivityDetailPage />)
+
+      expect(screen.getByText("Materials")).toBeTruthy()
+      expect(screen.getByText("A blank notebook")).toBeTruthy()
+      expect(screen.getByText("A pen")).toBeTruthy()
+      expect(screen.getAllByText("•")).toHaveLength(2)
+    })
+
+    it("hides the materials section when the activity has no materials", () => {
+      render(<ActivityDetailPage />)
+      expect(screen.queryByText("Materials")).toBeNull()
+    })
+
+    it("hides the materials section when materials is an empty array", () => {
+      const empty: Activity = { ...ACTIVITY, materials: [] }
+      mockGetCachedActivity.mockReturnValue(empty)
+      mockFetchActivityBySlug.mockResolvedValue(empty)
+      render(<ActivityDetailPage />)
+      expect(screen.queryByText("Materials")).toBeNull()
+    })
+
+    it("hides the challenges section when the activity has no challenges", () => {
+      render(<ActivityDetailPage />)
+      expect(screen.queryByText("Challenges")).toBeNull()
+    })
+
+    it("hides the challenges section when challenges is an empty array", () => {
+      const empty: Activity = { ...ACTIVITY, challenges: [] }
+      mockGetCachedActivity.mockReturnValue(empty)
+      mockFetchActivityBySlug.mockResolvedValue(empty)
+      render(<ActivityDetailPage />)
+      expect(screen.queryByText("Challenges")).toBeNull()
     })
 
     it("renders each tip with the 'Tip:' prefix and a lightbulb icon when present", () => {

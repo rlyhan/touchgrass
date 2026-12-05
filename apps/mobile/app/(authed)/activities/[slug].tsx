@@ -11,6 +11,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { ActivityCard } from "@/components/activities/activity-card"
+import { ChallengeList } from "@/components/activities/challenge-list"
 import { MatchReasons } from "@/components/activities/match-reasons"
 import { PortableText } from "@/components/ui/portable-text"
 // import { PrimaryButton } from "@/components/ui/primary-button"
@@ -190,6 +191,22 @@ export default function ActivityDetailPage() {
               </View>
             ))}
           </View>
+        ) : null}
+
+        {activity.materials && activity.materials.length > 0 ? (
+          <View className="mt-10">
+            <Text className="mb-3 text-2xl font-semibold text-gray-900">Materials</Text>
+            {activity.materials.map((material, idx) => (
+              <View key={`${idx}-${material}`} className="mb-1.5 flex-row">
+                <Text className="mr-2 text-base leading-relaxed text-gray-700">•</Text>
+                <Text className="flex-1 text-base leading-relaxed text-gray-700">{material}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {activity.challenges && activity.challenges.length > 0 ? (
+          <ChallengeList challenges={activity.challenges} />
         ) : null}
 
         {activity.instructions && activity.instructions.length > 0 ? (
