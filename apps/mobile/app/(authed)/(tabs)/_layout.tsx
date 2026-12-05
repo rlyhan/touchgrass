@@ -7,12 +7,14 @@ import { MenuDrawer } from "@/components/navigation/menu-drawer"
 
 const TAB_ROUTES: Record<BottomNavTab, string> = {
   home: "recommendations/index",
+  todo: "to-do/index",
   browse: "browse/index",
 }
 
 function TabBar({ state, navigation }: BottomTabBarProps) {
   const focusedRoute = state.routes[state.index].name
-  const activeTab: BottomNavTab = focusedRoute === TAB_ROUTES.browse ? "browse" : "home"
+  const activeTab =
+    (Object.keys(TAB_ROUTES) as BottomNavTab[]).find((tab) => TAB_ROUTES[tab] === focusedRoute) ?? "home"
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
@@ -31,6 +33,7 @@ export default function TabsLayout() {
   return (
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name={TAB_ROUTES.home} />
+      <Tabs.Screen name={TAB_ROUTES.todo} />
       <Tabs.Screen name={TAB_ROUTES.browse} />
     </Tabs>
   )

@@ -22,6 +22,7 @@ import {
 import { useInterests, useMatchLabels } from "@/lib/recommendations/recommendation-store"
 import { useLoadRecommendationsIfMissing } from "@/lib/recommendations/use-load-recommendations-if-missing"
 import { colors } from "@/lib/theme/colors"
+import { toggleTodoListItem, useTodoList } from "@/lib/to-do/to-do-store"
 import type { Activity } from "@touchgrass/types"
 
 type ActivityStatus = "loading" | "ready" | "not-found" | "error"
@@ -45,6 +46,7 @@ export default function ActivityDetailPage() {
   const reasonPatternId = matchLabel?.patternId
   const sharedActivityTypesByMotivation = matchLabel?.sharedActivityTypesByMotivation
   const interests = useInterests()
+  const todoList = useTodoList()
   const { bottom: bottomInset } = useSafeAreaInsets()
   useLoadRecommendationsIfMissing()
 
@@ -146,6 +148,8 @@ export default function ActivityDetailPage() {
           field={activity.field}
           estimatedTime={activity.estimated_time}
           size="large"
+          inTodoList={todoList.includes(activity.id)}
+          onTodoPress={() => toggleTodoListItem(activity.id)}
         />
 
         <MatchReasons

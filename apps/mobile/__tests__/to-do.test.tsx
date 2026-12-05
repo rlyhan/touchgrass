@@ -1,0 +1,107 @@
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native"
+import { ActivityIndicator } from "react-native"
+
+const mockFocusEffects: (() => void)[] = []
+
+jest.mock("expo-router", () => ({
+  router: { push: jest.fn(), replace: jest.fn() },
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect } = require("react")
+    useEffect(() => {
+      mockFocusEffects.push(effect)
+      effect()
+    }, [effect])
+  },
+}))
+
+jest.mock("@/lib/to-do/api", () => require("@/test-utils/mocks").todoApiMock)
+
+jest.mock("react-native-toast-message", () => ({ __esModule: true, default: { show: jest.fn() } }))
+
+jest.mock("react-native-safe-area-context", () => require("@/test-utils/mocks").safeAreaMock)
+
+jest.mock("@/components/icons/grass-logo", () => require("@/test-utils/mocks").grassLogoMock)
+
+jest.mock("@/components/activities/activity-card", () => require("@/test-utils/mocks").activityCardMock)
+
+import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
+import * as ExpoRouter from "expo-router"
+
+import TodoPage from "@/app/(authed)/(tabs)/to-do"
+import { UnauthenticatedError } from "@/lib/auth/errors"
+import * as TodoApi from "@/lib/to-do/api"
+import { clearTodoStore, toggleTodoListItem } from "@/lib/to-do/to-do-store"
+
+const mockFetchTodoActivities = jest.mocked(TodoApi.fetchTodoActivities)
+const mockFetchTodoList = jest.mocked(TodoApi.fetchTodoList)
+const mockRemoveFromTodoList = jest.mocked(TodoApi.removeFromTodoList)
+const mockPush = jest.mocked(ExpoRouter.router.push)
+const mockReplace = jest.mocked(ExpoRouter.router.replace)
+
+const [pedalboard, boxing] = RECOMMENDATIONS
+
+describe("To-Do page", () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+    mockFocusEffects.length = 0
+    clearTodoStore()
+    mockFetchTodoList.mockResolvedValue([pedalboard.id, boxing.id])
+    mockFetchTodoActivities.mockResolvedValue([pedalboard, boxing])
+  })
+
+  it("shows a spinner, then the saved activities", async () => {
+    const tree = render(<TodoPage />)
+    expect(tree.UNSAFE_getByType(ActivityIndicator)).toBeTruthy()
+
+    expect(await screen.findByText(pedalboard.title)).toBeTruthy()
+    expect(screen.getByText(boxing.title)).toBeTruthy()
+    expect(screen.getByText("Your To-Do list")).toBeTruthy()
+  })
+
+  it("drops an activity as soon as it is removed from the list", async () => {
+    mockRemoveFromTodoList.mockResolvedValue([boxing.id])
+    render(<TodoPage />)
+    await screen.findByText(pedalboard.title)
+
+    await act(() => toggleTodoListItem(pedalboard.id))
+
+    expect(screen.queryByText(pedalboard.title)).toBeNull()
+    expect(screen.getByText(boxing.title)).toBeTruthy()
+  })
+
+  it("refetches when the tab is focused again", async () => {
+    render(<TodoPage />)
+    await screen.findByText(pedalboard.title)
+    expect(mockFetchTodoActivities).toHaveBeenCalledTimes(1)
+
+    act(() => mockFocusEffects.at(-1)?.())
+
+    await waitFor(() => expect(mockFetchTodoActivities).toHaveBeenCalledTimes(2))
+  })
+
+  it("shows an empty state that links to browse", async () => {
+    mockFetchTodoList.mockResolvedValue([])
+    mockFetchTodoActivities.mockResolvedValue([])
+    render(<TodoPage />)
+
+    fireEvent.press(await screen.findByText("Browse activities"))
+
+    expect(mockPush).toHaveBeenCalledWith("/browse")
+  })
+
+  it("offers a retry when loading fails", async () => {
+    mockFetchTodoActivities.mockRejectedValueOnce(new Error("Network down"))
+    render(<TodoPage />)
+
+    fireEvent.press(await screen.findByText("Try again"))
+
+    expect(await screen.findByText(pedalboard.title)).toBeTruthy()
+  })
+
+  it("sends the user to sign in when the session has expired", async () => {
+    mockFetchTodoActivities.mockRejectedValueOnce(new UnauthenticatedError())
+    render(<TodoPage />)
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/sign-in"))
+  })
+})

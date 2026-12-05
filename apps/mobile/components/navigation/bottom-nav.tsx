@@ -1,14 +1,15 @@
 import * as Haptics from "expo-haptics"
-import { Home, Menu, Search, type LucideIcon } from "lucide-react-native"
+import { Clipboard, Home, Menu, Search, type LucideIcon } from "lucide-react-native"
 import { Pressable, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { colors } from "@/lib/theme/colors"
 
-export type BottomNavTab = "home" | "browse"
+export type BottomNavTab = "home" | "todo" | "browse"
 
 const TABS: { key: BottomNavTab; label: string; Icon: LucideIcon }[] = [
   { key: "home", label: "Home", Icon: Home },
+  { key: "todo", label: "To-Do", Icon: Clipboard },
   { key: "browse", label: "Browse", Icon: Search },
 ]
 

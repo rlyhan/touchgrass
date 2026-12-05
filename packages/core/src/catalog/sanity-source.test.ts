@@ -9,6 +9,7 @@ import type { SanityActivity } from "./source.js"
 
 test("createFetchActivitiesFromSanity returns activities from the injected client", async () => {
   const sanityActivity: SanityActivity = {
+    id: "activity-from-sanity",
     slug: "from-sanity",
     title: "From Sanity",
   }
@@ -23,8 +24,8 @@ test("createFetchActivitiesFromSanity returns activities from the injected clien
 })
 
 test("createFetchActivitiesFromSanity drops docs that fail schema validation", async () => {
-  const valid: SanityActivity = { slug: "ok", title: "OK" }
-  const invalid = { slug: "no-title" } // missing required title
+  const valid: SanityActivity = { id: "activity-ok", slug: "ok", title: "OK" }
+  const invalid = { id: "activity-no-title", slug: "no-title" } // missing required title
   const fakeClient = {
     fetch: async <T,>(_query: string): Promise<T> => [valid, invalid] as T,
   }

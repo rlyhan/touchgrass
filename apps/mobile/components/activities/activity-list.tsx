@@ -3,6 +3,7 @@ import { useCallback, type Ref } from "react"
 import { FlatList, Pressable, View, type FlatListProps } from "react-native"
 
 import { ActivityCard } from "@/components/activities/activity-card"
+import { toggleTodoListItem, useTodoList } from "@/lib/to-do/to-do-store"
 import type { Activity, MatchLabel } from "@touchgrass/types"
 
 export type ListedActivity = Activity & {
@@ -21,6 +22,7 @@ function activityHref({ slug }: ListedActivity): Href {
 const ItemSeparator = () => <View style={{ height: 16 }} />
 
 export function ActivityList({ activities, ref, ...listProps }: Props) {
+  const todoList = useTodoList()
   const renderItem = useCallback(
     ({ item: activity }: { item: ListedActivity }) => (
       <Pressable
@@ -35,10 +37,12 @@ export function ActivityList({ activities, ref, ...listProps }: Props) {
           field={activity.field}
           estimatedTime={activity.estimated_time}
           matchLabel={activity.matchLabel}
+          inTodoList={todoList.includes(activity.id)}
+          onTodoPress={() => toggleTodoListItem(activity.id)}
         />
       </Pressable>
     ),
-    [],
+    [todoList],
   )
 
   return (
@@ -47,6 +51,7 @@ export function ActivityList({ activities, ref, ...listProps }: Props) {
       data={activities}
       keyExtractor={(activity) => activity.slug}
       renderItem={renderItem}
+      extraData={todoList}
       ItemSeparatorComponent={ItemSeparator}
       initialNumToRender={5}
       contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 24, paddingBottom: 32 }}

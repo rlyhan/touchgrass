@@ -35,6 +35,8 @@ jest.mock("@/components/ui/primary-button", () => ({
   },
 }))
 
+jest.mock("@/lib/to-do/api", () => require("@/test-utils/mocks").todoApiMock)
+
 jest.mock("lucide-react-native", () => require("@/test-utils/mocks").lucideMock)
 
 // ── typed references to mocked modules ────────────────────────────────────────

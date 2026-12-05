@@ -15,6 +15,13 @@
       "when": 1778143016176,
       "tag": "0001_better_auth_and_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795494365714,
+      "tag": "0002_add_todo_list",
+      "breakpoints": true
     }
   ]
 }

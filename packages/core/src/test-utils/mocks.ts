@@ -15,8 +15,11 @@ export const defaultDataDeps: DataDeps = {
   },
   getProfileByAuthUserId: async () => null,
   updateProfileByAuthUserId: async () => null,
+  addToTodoList: async () => null,
+  removeFromTodoList: async () => null,
   loadActivities: async () => [],
   getActivityBySlug: async () => null,
+  getActivitiesByIds: async () => [],
 }
 
 function resettableMock<F extends (...args: never[]) => unknown>(impl: F) {

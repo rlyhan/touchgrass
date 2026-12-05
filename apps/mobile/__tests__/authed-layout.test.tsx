@@ -17,7 +17,12 @@ jest.mock("expo-router", () => {
   }
 })
 
+jest.mock("react-native-safe-area-context", () => require("@/test-utils/mocks").safeAreaMock)
+
+import { act } from "@testing-library/react-native"
+
 import AuthedLayout from "@/app/(authed)/_layout"
+import Toast from "react-native-toast-message"
 
 describe("(authed) layout gate", () => {
   beforeEach(() => {
@@ -47,5 +52,13 @@ describe("(authed) layout gate", () => {
     render(<AuthedLayout />)
     expect(screen.getByTestId("stack")).toBeTruthy()
     expect(screen.queryByTestId("redirect")).toBeNull()
+  })
+
+  it("shows toasts over the signed-in screens", () => {
+    mockUseSession.mockReturnValue({ data: { user: { id: "u1" } }, isPending: false })
+    render(<AuthedLayout />)
+
+    act(() => Toast.show({ type: "info", text1: "Removed from your To-Do list." }))
+    expect(screen.getByText("Removed from your To-Do list.")).toBeTruthy()
   })
 })

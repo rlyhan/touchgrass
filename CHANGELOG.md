@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.10.0] - 2026-12-04 — Feat: To-do list
+
+Signed-in users can add activities to a personal to-do list from any activity card and see them on a new To-Do tab.
+
+### API (`packages/core`)
+
+- Activities have an `id` (the Sanity `_id`), so to-do items survive slug changes.
+- `profiles.todo_list` column (migration `0002_add_todo_list`).
+- `GET /profile/to-do`, plus `PUT` and `DELETE /profile/to-do/:activityId` to add and remove items.
+
+### Mobile (`apps/mobile`)
+
+- To-do add/remove button on activity cards; the match label moved to the top left.
+- Toast notifications for to-do add, removal and errors.
+- New To-Do tab listing the user's added activities.
+
 ## [1.9.0] - 2026-11-20 — Feat: Edit preferences
 
 Signed-in users can reopen the interests, personality and motivation steps from the menu with their saved answers prefilled, save changes, and see recommendations refreshed for the new answers.

@@ -18,6 +18,8 @@ jest.mock("expo-linear-gradient", () => {
   }
 })
 
+jest.mock("lucide-react-native", () => require("@/test-utils/mocks").lucideMock)
+
 // Mock the icons module so we can verify the right lookups happen and so we
 // don't have to render real lucide SVGs.
 jest.mock("@/lib/icons", () => {
@@ -103,5 +105,38 @@ describe("ActivityCard", () => {
     fireEvent.press(screen.getByTestId("card-image"))
 
     expect(screen.queryByTestId("card-image")).toBeNull()
+  })
+})
+
+describe("ActivityCard to-do button", () => {
+  it("shows no to-do button without an onTodoPress handler", () => {
+    render(<ActivityCard {...BASE_PROPS} />)
+
+    expect(screen.queryByRole("button", { name: /to-do list/ })).toBeNull()
+  })
+
+  it("offers to add the activity when it is not in the to-do list", () => {
+    render(<ActivityCard {...BASE_PROPS} onTodoPress={jest.fn()} />)
+
+    expect(screen.getByLabelText(`Add ${ACTIVITY.title} to to-do list`)).toBeTruthy()
+    expect(screen.getByTestId("clipboard-icon")).toBeTruthy()
+    expect(screen.getByTestId("plus-icon")).toBeTruthy()
+  })
+
+  it("shows a tick and offers removal when the activity is in the to-do list", () => {
+    render(<ActivityCard {...BASE_PROPS} inTodoList onTodoPress={jest.fn()} />)
+
+    expect(screen.getByLabelText(`Remove ${ACTIVITY.title} from to-do list`)).toBeTruthy()
+    expect(screen.getByTestId("clipboard-icon")).toBeTruthy()
+    expect(screen.getByTestId("check-icon")).toBeTruthy()
+  })
+
+  it("calls onTodoPress when the button is pressed", () => {
+    const onTodoPress = jest.fn()
+    render(<ActivityCard {...BASE_PROPS} onTodoPress={onTodoPress} />)
+
+    fireEvent.press(screen.getByLabelText(`Add ${ACTIVITY.title} to to-do list`))
+
+    expect(onTodoPress).toHaveBeenCalledTimes(1)
   })
 })

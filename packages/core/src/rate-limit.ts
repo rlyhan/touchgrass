@@ -13,3 +13,4 @@ function createLimiter(windowMs: number, limit: number) {
 export const authLimiter = createLimiter(15 * 60 * 1000, 20)
 export const profileLimiter = createLimiter(60 * 60 * 1000, 10)
 export const readLimiter = createLimiter(60 * 1000, 120)
+export const todoLimiter = createLimiter(60 * 1000, 60)

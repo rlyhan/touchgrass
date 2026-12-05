@@ -18,8 +18,9 @@ const activityTipSchema = z.object({
 
 // Sanity returns null for fields that are not yet set on a document, so the
 // partial schema treats null and missing the same way: the field falls through
-// to a mock value during merge. Only slug and title are required.
+// to a mock value during merge. Only id, slug and title are required.
 export const sanityActivitySchema = z.object({
+  id: z.string().min(1),
   slug: z.string().min(1),
   title: z.string().min(1),
   imageUrl: z.string().nullish(),
@@ -40,6 +41,7 @@ export const sanityActivitySchema = z.object({
 // optional array field so that null values are coerced to undefined instead of
 // failing validation.
 export const activitySchema: z.ZodType<Activity> = z.object({
+  id: z.string().min(1),
   slug: z.string().min(1),
   title: z.string().min(1),
   imageUrl: z.string().min(1),
