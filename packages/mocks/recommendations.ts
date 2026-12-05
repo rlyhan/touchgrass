@@ -106,6 +106,41 @@ export const RECOMMENDATIONS: Activity[] = [
       { title: "Start with a simple progression", description: "Keep the musical foundation easy to build on." },
       { title: "Focus on one memorable idea", description: "Prioritize a strong melody or hook." },
       { title: "Keep the arrangement concise", description: "Use simplicity to make the song feel complete." }
+    ],
+    materials: ["Your instrument", "A recording device, like your phone"],
+    challenges: [
+      {
+        key: "record-humming",
+        title: "Record a minute of humming",
+        instructions: "Set up your recording device and get your instrument. Then play for one minute and hum along while thinking about something. Don't sing any words yet. You don't need to upload the recording.",
+        inputs: []
+      },
+      {
+        key: "review-recording",
+        title: "Review your recording",
+        instructions: "Listen back and write down what you were thinking about while you performed.",
+        inputs: [{ key: "subject", label: "What were you thinking about?", kind: "long_text", required: true }]
+      },
+      {
+        key: "record-with-lyrics",
+        title: "Record again with lyrics",
+        instructions: "Play the same chord progression and sing the same melody, adding lyrics about what you wrote down.",
+        inputs: [{ key: "recorded", label: "I've recorded my song with lyrics", kind: "confirm", required: true }]
+      },
+      {
+        key: "publish-song",
+        title: "Upload your song to SoundCloud",
+        instructions: "Upload your finished one-minute song and paste the link here.",
+        inputs: [
+          {
+            key: "soundcloud-url",
+            label: "SoundCloud link",
+            kind: "url",
+            required: true,
+            allowedHosts: ["soundcloud.com", "on.soundcloud.com"]
+          }
+        ]
+      }
     ]
   },
   {
@@ -266,6 +301,41 @@ export const RECOMMENDATIONS: Activity[] = [
       { title: "Collect your best recipes", description: "Choose dishes you genuinely enjoy making." },
       { title: "Organize recipes by category", description: "Group meals, desserts, or cuisines together." },
       { title: "Add personal notes", description: "Include tips, stories, or serving ideas." }
+    ],
+    materials: [
+      "A pen",
+      "A blank notebook",
+      "A separate notepad or your phone for drafts",
+      "Ingredients for your recipe"
+    ],
+    challenges: [
+      {
+        key: "set-up-book",
+        title: "Set up your book",
+        instructions: "Find a pen and a blank notebook, or buy one from the store. Give the book a nice cover: a nicely written title and your name are enough. Draw some food pictures by hand if you like.",
+        inputs: [{ key: "cookbook-title", label: "What is your cookbook called?", kind: "short_text", required: true }]
+      },
+      {
+        key: "write-first-recipe",
+        title: "Write your first recipe in a separate notepad or your phone",
+        instructions: "Think of a recipe you cook all the time. Jot down rough steps and ingredients. You will cook this in the next step and refine the recipe afterwards.",
+        inputs: [{ key: "recipe-name", label: "What is the name of your first recipe?", kind: "short_text", required: true }]
+      },
+      {
+        key: "cook-recipe",
+        title: "Cook your recipe",
+        instructions: "Cook the recipe you wrote down. In your draft notepad, make a note of what you would do next time. Optional: take a photo of your dish.",
+        inputs: [{ key: "changes", label: "What would you change?", kind: "long_text", required: true }]
+      },
+      {
+        key: "write-final-recipe",
+        title: "Write down the final recipe",
+        instructions: "Write down the final instructions and ingredient list in your cookbook, with the adjustments you recorded before.",
+        inputs: [
+          { key: "recipe-page-photo", label: "Photo of your recipe page", kind: "file", required: true, accept: ["image"] },
+          { key: "dish-photo", label: "Photo of your cooked dish", kind: "file", required: false, accept: ["image"] }
+        ]
+      }
     ]
   },
   {

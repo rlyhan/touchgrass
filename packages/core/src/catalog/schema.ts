@@ -4,6 +4,8 @@ import type { Activity } from "@touchgrass/types"
 import {
   ACTIVITY_FIELDS,
   ACTIVITY_TYPES,
+  CHALLENGE_FILE_TYPES,
+  CHALLENGE_INPUT_KINDS,
 } from "@touchgrass/types/constants"
 
 const activityInstructionSchema = z.object({
@@ -14,6 +16,25 @@ const activityInstructionSchema = z.object({
 const activityTipSchema = z.object({
   key: z.string(),
   description: z.string(),
+})
+
+// GROQ projects unset nested fields as null, so each optional field coerces null
+// to undefined, a missing `required` defaults to true and missing `inputs` to [].
+const challengeInputSchema = z.object({
+  key: z.string().min(1),
+  label: z.string().min(1),
+  kind: z.enum(CHALLENGE_INPUT_KINDS),
+  required: z.boolean().nullish().transform((v) => v ?? true),
+  maxLength: z.number().int().positive().nullish().transform((v) => v ?? undefined),
+  allowedHosts: z.array(z.string()).nullish().transform((v) => v ?? undefined),
+  accept: z.array(z.enum(CHALLENGE_FILE_TYPES)).nullish().transform((v) => v ?? undefined),
+})
+
+const activityChallengeSchema = z.object({
+  key: z.string().min(1),
+  title: z.string().min(1),
+  instructions: z.string().nullish().transform((v) => v ?? undefined),
+  inputs: z.array(challengeInputSchema).nullish().transform((v) => v ?? []),
 })
 
 // Sanity returns null for fields that are not yet set on a document, so the
@@ -31,6 +52,8 @@ export const sanityActivitySchema = z.object({
   description: z.array(z.unknown()).nullish(),
   tips: z.array(activityTipSchema).nullish(),
   instructions: z.array(activityInstructionSchema).nullish(),
+  materials: z.array(z.string()).nullish(),
+  challenges: z.array(activityChallengeSchema).nullish(),
 })
 
 // Full Activity contract — used to validate Sanity-only documents before they
@@ -62,6 +85,14 @@ export const activitySchema: z.ZodType<Activity> = z.object({
     .transform((v) => v ?? undefined),
   instructions: z
     .array(activityInstructionSchema)
+    .nullish()
+    .transform((v) => v ?? undefined),
+  materials: z
+    .array(z.string())
+    .nullish()
+    .transform((v) => v ?? undefined),
+  challenges: z
+    .array(activityChallengeSchema)
     .nullish()
     .transform((v) => v ?? undefined),
 }) as z.ZodType<Activity>

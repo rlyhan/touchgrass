@@ -4,6 +4,8 @@ import type {
   BFASScores,
   BFASTraitDefinition,
   Build,
+  ChallengeFileType,
+  ChallengeInputKind,
   EmploymentStatus,
   Gender,
   Motivation,
@@ -23,6 +25,16 @@ export const GENDERS: Gender[] = [
 ]
 
 export const BUILDS: Build[] = ["Slim", "Athletic", "Average", "Heavy"]
+
+export const CHALLENGE_INPUT_KINDS: ChallengeInputKind[] = [
+  "confirm",
+  "short_text",
+  "long_text",
+  "url",
+  "file",
+]
+
+export const CHALLENGE_FILE_TYPES: ChallengeFileType[] = ["image", "pdf"]
 
 export const EMPLOYMENT_STATUSES: EmploymentStatus[] = [
   "Student",
