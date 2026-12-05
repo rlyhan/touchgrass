@@ -1,12 +1,13 @@
-import { Text, View } from "react-native"
+import { Pressable, Text, View } from "react-native"
 
 import type { ActivityChallenge } from "@touchgrass/types"
 
 type Props = {
   challenges: ActivityChallenge[]
+  onChallengePress: (challengeKey: string) => void
 }
 
-export function ChallengeList({ challenges }: Props) {
+export function ChallengeList({ challenges, onChallengePress }: Props) {
   return (
     <View className="mt-10">
       <Text className="text-2xl font-semibold text-gray-900">Challenges</Text>
@@ -17,9 +18,14 @@ export function ChallengeList({ challenges }: Props) {
         {challenges.map((challenge, idx) => {
           const isCurrent = idx === 0
           return (
-            <View
+            <Pressable
               key={challenge.key}
               testID="challenge-item"
+              onPress={() => onChallengePress(challenge.key)}
+              disabled={!isCurrent}
+              accessibilityRole="button"
+              accessibilityLabel={`Challenge ${idx + 1}: ${challenge.title}`}
+              accessibilityState={{ disabled: !isCurrent }}
               className={`flex-row rounded-2xl px-4 py-4 ${isCurrent ? "items-start bg-gray-100" : "items-center border border-gray-200 bg-white opacity-40"}`}
             >
               <View className="mr-3 h-8 w-8 items-center justify-center rounded-full border-2 border-emerald-500 bg-white">
@@ -34,7 +40,7 @@ export function ChallengeList({ challenges }: Props) {
                   <Text className="mt-3 text-sm font-semibold text-emerald-700">Tap to begin the challenge</Text>
                 ) : null}
               </View>
-            </View>
+            </Pressable>
           )
         })}
       </View>

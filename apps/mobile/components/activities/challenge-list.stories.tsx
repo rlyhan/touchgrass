@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-native"
+import { fn } from "storybook/test"
 
 import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 
@@ -11,7 +12,7 @@ const cookbookChallenges =
 const meta = {
   title: "Activities/ChallengeList",
   component: ChallengeList,
-  args: { challenges: songChallenges },
+  args: { challenges: songChallenges, onChallengePress: fn() },
   argTypes: {
     challenges: { control: "object" },
   },

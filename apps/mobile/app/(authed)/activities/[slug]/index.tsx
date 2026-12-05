@@ -206,7 +206,12 @@ export default function ActivityDetailPage() {
         ) : null}
 
         {activity.challenges && activity.challenges.length > 0 ? (
-          <ChallengeList challenges={activity.challenges} />
+          <ChallengeList
+            challenges={activity.challenges}
+            onChallengePress={(challengeKey) =>
+              router.push(`/activities/${activity.slug}/challenges/${challengeKey}` as Href)
+            }
+          />
         ) : null}
 
         {activity.instructions && activity.instructions.length > 0 ? (

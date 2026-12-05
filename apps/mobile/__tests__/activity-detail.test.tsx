@@ -12,7 +12,7 @@ import { ActivityIndicator } from "react-native"
 // jest.mock factories are hoisted above const declarations, so we must define
 // mock fns inline and reference them via the module after import.
 jest.mock("expo-router", () => ({
-  router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() },
+  router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(), push: jest.fn() },
   useLocalSearchParams: jest.fn(),
 }))
 
@@ -123,6 +123,7 @@ const ACTIVITY_WITH_CHALLENGES: Activity = {
 
 const mockBack = jest.mocked(ExpoRouter.router.back)
 const mockReplace = jest.mocked(ExpoRouter.router.replace)
+const mockPush = jest.mocked(ExpoRouter.router.push)
 const mockCanGoBack = jest.mocked(ExpoRouter.router.canGoBack)
 const mockUseLocalSearchParams = jest.mocked(ExpoRouter.useLocalSearchParams)
 const mockGetCachedActivity = jest.mocked(Api.getCachedActivity)
@@ -323,6 +324,28 @@ describe("ActivityDetailPage", () => {
       mockFetchActivityBySlug.mockResolvedValue(empty)
       render(<ActivityDetailPage />)
       expect(screen.queryByText("Materials")).toBeNull()
+    })
+
+    it("opens the first challenge's screen when it is pressed", () => {
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      fireEvent.press(screen.getByRole("button", { name: "Challenge 1: Choose a director and two films" }))
+
+      expect(mockPush).toHaveBeenCalledWith(`/activities/${ACTIVITY.slug}/challenges/choose-films`)
+    })
+
+    it("doesn't open later challenges, which are disabled", () => {
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      const second = screen.getByRole("button", { name: "Challenge 2: Record a minute of humming" })
+      fireEvent.press(second)
+
+      expect(second.props.accessibilityState).toEqual({ disabled: true })
+      expect(mockPush).not.toHaveBeenCalled()
     })
 
     it("hides the challenges section when the activity has no challenges", () => {
