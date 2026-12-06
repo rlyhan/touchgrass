@@ -125,3 +125,22 @@ export async function startActivity(
     })
   return getProfileByAuthUserId(authUserId)
 }
+
+export async function resetActivity(
+  authUserId: string, activityId: string
+): Promise<Profile | null> {
+  await db
+    .update(userActivities)
+    .set({ status: "todo", startedAt: null })
+    .where(
+      and(
+        eq(userActivities.activityId, activityId),
+        eq(userActivities.status, "in_progress"),
+        inArray(
+          userActivities.profileId,
+          db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
+        ),
+      ),
+    )
+  return getProfileByAuthUserId(authUserId)
+}

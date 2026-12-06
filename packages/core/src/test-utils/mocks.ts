@@ -18,6 +18,7 @@ export const defaultDataDeps: DataDeps = {
   addToTodoList: async () => null,
   removeFromTodoList: async () => null,
   startActivity: async () => null,
+  resetActivity: async () => null,
   loadActivities: async () => [],
   getActivityBySlug: async () => null,
   getActivitiesByIds: async () => [],

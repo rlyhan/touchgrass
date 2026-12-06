@@ -36,6 +36,7 @@ const {
   addToTodoList,
   removeFromTodoList,
   startActivity,
+  resetActivity,
 } = mocks
 const api = setupTestApp(mocks)
 
@@ -184,4 +185,38 @@ test("POST /profile/activities/:activityId/start returns 401 when there is no se
 
   assert.equal(res.status, 401)
   assert.equal(startActivity.mock.callCount(), 0)
+})
+
+test("POST /profile/activities/:activityId/reset puts the activity back on the to-do list", async () => {
+  resetActivity.mock.mockImplementation(async () =>
+    makeProfile({ todoList: [stargazing.id], inProgressList: [] }),
+  )
+
+  const res = await fetch(`${api.baseUrl}/profile/activities/${stargazing.id}/reset`, { method: "POST" })
+
+  assert.equal(res.status, 200)
+  assert.deepEqual(await res.json(), { todoList: [stargazing.id], inProgressList: [] })
+  assert.deepEqual(resetActivity.mock.calls[0]?.arguments, [AUTH_USER_ID, stargazing.id])
+})
+
+test("POST /profile/activities/:activityId/reset returns 400 for a malformed ID", async () => {
+  const res = await fetch(`${api.baseUrl}/profile/activities/drafts.${stargazing.id}/reset`, { method: "POST" })
+
+  assert.equal(res.status, 400)
+  assert.equal(resetActivity.mock.callCount(), 0)
+})
+
+test("POST /profile/activities/:activityId/reset returns 404 when the user has no profile", async () => {
+  const res = await fetch(`${api.baseUrl}/profile/activities/${stargazing.id}/reset`, { method: "POST" })
+
+  assert.equal(res.status, 404)
+})
+
+test("POST /profile/activities/:activityId/reset returns 401 when there is no session", async () => {
+  getSessionUserId.mock.mockImplementation(async () => null)
+
+  const res = await fetch(`${api.baseUrl}/profile/activities/${stargazing.id}/reset`, { method: "POST" })
+
+  assert.equal(res.status, 401)
+  assert.equal(resetActivity.mock.callCount(), 0)
 })

@@ -117,3 +117,26 @@ export function startActivityHandler({ startActivity, getSessionUserId, getActiv
     res.status(200).json({ todoList: profile.todoList, inProgressList: profile.inProgressList })
   })
 }
+
+export type ResetActivityDeps = SessionDeps & {
+  resetActivity: UpdateTodo
+}
+
+export function resetActivityHandler({ resetActivity, getSessionUserId }: ResetActivityDeps) {
+  return requireUser<Request<{ activityId: string }>>(getSessionUserId, async (req, res, authUserId) => {
+    const parsedId = activityIdSchema.safeParse(req.params.activityId)
+    if (!parsedId.success) {
+      res.status(400).json({
+        errors: parsedId.error.issues.map(({ path, message }) => ({ path, message })),
+      })
+      return
+    }
+
+    const profile = await resetActivity(authUserId, parsedId.data)
+    if (!profile) {
+      res.status(404).json({ error: "Profile not found" })
+      return
+    }
+    res.status(200).json({ todoList: profile.todoList, inProgressList: profile.inProgressList })
+  })
+}

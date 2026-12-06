@@ -8,6 +8,7 @@ import {
   getProfileByAuthUserId,
   insertProfile,
   removeFromTodoList,
+  resetActivity,
   startActivity,
   updateProfileByAuthUserId,
 } from "./db/queries.js"
@@ -33,6 +34,7 @@ const app = createApp({
   addToTodoList,
   removeFromTodoList,
   startActivity,
+  resetActivity,
   getSessionUserId,
   loadActivities,
   getActivityBySlug,
