@@ -21,6 +21,7 @@ const RESET_FAILED_MESSAGE = "There was an error ending the challenges. Please t
 
 let todoList: readonly string[] = []
 let inProgressList: readonly string[] = []
+let completedList: readonly string[] = []
 let loadState: "idle" | "loading" | "loaded" = "idle"
 // Bumped on logout so a request started for the previous user doesn't write into the store.
 let clearCount = 0
@@ -45,6 +46,10 @@ function getInProgressListSnapshot() {
   return inProgressList
 }
 
+function getCompletedListSnapshot() {
+  return completedList
+}
+
 function getTodoListLoadedSnapshot() {
   return loadState === "loaded"
 }
@@ -63,6 +68,7 @@ function loadTodoListIfMissing() {
       if (generation !== clearCount) return
       loadState = "loaded"
       inProgressList = lists.inProgressList
+      completedList = lists.completedList
       setTodoList(lists.todoList)
     })
     .catch(() => {
@@ -130,10 +136,18 @@ export async function resetActivity(activityId: string): Promise<void> {
   }
 }
 
+// The server completes an activity when its last challenge is saved; this mirrors that locally.
+export function markActivityCompleted(activityId: string): void {
+  inProgressList = inProgressList.filter((id) => id !== activityId)
+  completedList = [activityId, ...completedList.filter((id) => id !== activityId)]
+  notify()
+}
+
 export function clearTodoStore(): void {
   clearCount += 1
   todoList = []
   inProgressList = []
+  completedList = []
   loadState = "idle"
   notify()
 }
@@ -150,6 +164,13 @@ export function useInProgressList(): readonly string[] {
     loadTodoListIfMissing()
   }, [])
   return useSyncExternalStore(subscribe, getInProgressListSnapshot, getInProgressListSnapshot)
+}
+
+export function useCompletedList(): readonly string[] {
+  useEffect(() => {
+    loadTodoListIfMissing()
+  }, [])
+  return useSyncExternalStore(subscribe, getCompletedListSnapshot, getCompletedListSnapshot)
 }
 
 export function useTodoListLoaded(): boolean {

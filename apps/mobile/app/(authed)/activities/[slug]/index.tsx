@@ -29,6 +29,7 @@ import {
   resetActivity,
   startActivity,
   toggleTodoListItem,
+  useCompletedList,
   useInProgressList,
   useTodoList,
 } from "@/lib/to-do/to-do-store"
@@ -58,8 +59,10 @@ export default function ActivityDetailPage() {
   const todoList = useTodoList()
   const inProgressList = useInProgressList()
   const { bottom: bottomInset } = useSafeAreaInsets()
+  const completedList = useCompletedList()
   const [confirmingEnd, setConfirmingEnd] = useState(false)
   const [completedKeys, setCompletedKeys] = useState<string[]>([])
+  const [completed, setCompleted] = useState(false)
   useLoadRecommendationsIfMissing()
 
   const cached = slug ? getCachedActivity(slug) : undefined
@@ -104,25 +107,29 @@ export default function ActivityDetailPage() {
 
   const activityId = activity?.id
   const started = !!activityId && inProgressList.includes(activityId)
+  const hasProgress = started || (!!activityId && completedList.includes(activityId))
+
+  const loadProgress = useCallback(() => {
+    if (!activityId || !hasProgress) {
+      setCompletedKeys([])
+      setCompleted(false)
+      return () => {}
+    }
+    let cancelled = false
+    fetchProgress(activityId)
+      .then((progress) => {
+        if (cancelled) return
+        setCompletedKeys(progress.submissions.map((submission) => submission.challengeKey))
+        setCompleted(progress.status === "completed")
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [activityId, hasProgress])
 
   // Refetched on focus so returning from a challenge screen shows the challenge as done.
-  useFocusEffect(
-    useCallback(() => {
-      if (!activityId || !started) {
-        setCompletedKeys([])
-        return
-      }
-      let cancelled = false
-      fetchProgress(activityId)
-        .then((progress) => {
-          if (!cancelled) setCompletedKeys(progress.submissions.map((submission) => submission.challengeKey))
-        })
-        .catch(() => {})
-      return () => {
-        cancelled = true
-      }
-    }, [activityId, started]),
-  )
+  useFocusEffect(loadProgress)
 
   if (activityStatus === "loading") {
     return (
@@ -184,7 +191,7 @@ export default function ActivityDetailPage() {
           size="large"
           inTodoList={todoList.includes(activity.id)}
           inProgress={inProgressList.includes(activity.id)}
-          onTodoPress={() => toggleTodoListItem(activity.id)}
+          onTodoPress={completed ? undefined : () => toggleTodoListItem(activity.id)}
         />
 
         <MatchReasons
@@ -244,6 +251,7 @@ export default function ActivityDetailPage() {
             challenges={activity.challenges}
             started={started}
             completedKeys={completedKeys}
+            completed={completed}
             onChallengePress={(challengeKey) => {
               startActivity(activity.id)
               router.push(`/activities/${activity.slug}/challenges/${challengeKey}` as Href)

@@ -8,32 +8,47 @@ type Props = {
   challenges: ActivityChallenge[]
   started?: boolean
   completedKeys?: string[]
+  completed?: boolean
   onChallengePress: (challengeKey: string) => void
 }
 
-export function ChallengeList({ challenges, started = false, completedKeys = [], onChallengePress }: Props) {
+export function ChallengeList({
+  challenges,
+  started = false,
+  completedKeys = [],
+  completed = false,
+  onChallengePress,
+}: Props) {
   const currentIndex = challenges.findIndex((challenge) => !completedKeys.includes(challenge.key))
   return (
     <View className="mt-10">
       <Text className="text-2xl font-semibold text-gray-900">Challenges</Text>
-      <Text className="mb-5 mt-1.5 text-sm leading-relaxed text-gray-600">
-        To complete this activity, complete the following challenges.
-      </Text>
+      <View className="mb-5 mt-1.5 gap-2">
+        <Text className="text-sm leading-relaxed text-gray-600">
+          To complete this activity, complete the following challenges.
+        </Text>
+        {completed ? (
+          <Text className="text-sm font-semibold text-emerald-700">
+            {"You've completed all the challenges for this activity."}
+          </Text>
+        ) : null}
+      </View>
       <View className="gap-3">
         {challenges.map((challenge, idx) => {
           const isCurrent = idx === currentIndex
           const isDone = completedKeys.includes(challenge.key)
           const isLocked = !isCurrent && !isDone
+          const isDisabled = completed || isLocked
           return (
             <Pressable
               key={challenge.key}
               testID="challenge-item"
               onPress={() => onChallengePress(challenge.key)}
-              disabled={isLocked}
+              disabled={isDisabled}
               accessibilityRole="button"
               accessibilityLabel={`Challenge ${idx + 1}: ${challenge.title}${isDone ? ", completed" : ""}`}
-              accessibilityState={{ disabled: isLocked }}
-              className={`flex-row rounded-2xl px-4 py-4 ${isCurrent ? "items-start bg-gray-100" : "items-center border border-gray-200 bg-white"} ${isLocked ? "opacity-40" : ""}`}
+              accessibilityState={{ disabled: isDisabled }}
+              className={`flex-row rounded-2xl px-4 py-4 ${isCurrent ? "items-start bg-gray-100" : "items-center border border-gray-200 bg-white"} ${isDisabled ? "opacity-40" : ""}`}
             >
               {isDone ? (
                 <View className="mr-3 h-8 w-8 items-center justify-center rounded-full bg-emerald-500">

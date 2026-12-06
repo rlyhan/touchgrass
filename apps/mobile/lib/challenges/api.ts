@@ -14,7 +14,7 @@ export class ChallengeAnswerError extends Error {
 }
 
 export type ActivityProgress = {
-  status: "todo" | "in_progress" | null
+  status: "todo" | "in_progress" | "completed" | null
   submissions: { challengeKey: string; answers: ChallengeAnswers; completedAt: string }[]
 }
 
@@ -30,7 +30,11 @@ export async function fetchProgress(activityId: string): Promise<ActivityProgres
 
 type ErrorBody = { error?: string; errors?: { path: (string | number)[]; message: string }[] }
 
-export async function submitChallenge(activityId: string, challengeKey: string, answers: ChallengeAnswers): Promise<void> {
+export async function submitChallenge(
+  activityId: string,
+  challengeKey: string,
+  answers: ChallengeAnswers,
+): Promise<ActivityProgress> {
   const response = await authedFetch(
     apiUrl(`/profile/activities/${encodeURIComponent(activityId)}/challenges/${encodeURIComponent(challengeKey)}`),
     {
@@ -41,7 +45,7 @@ export async function submitChallenge(activityId: string, challengeKey: string, 
   )
 
   if (response.status === 401) throw new UnauthenticatedError()
-  if (response.ok) return
+  if (response.ok) return (await response.json()) as ActivityProgress
 
   const body = (await response.json().catch(() => ({}))) as ErrorBody
   const [answerIssue] = body.errors ?? []

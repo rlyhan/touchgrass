@@ -11,6 +11,7 @@ import { UnauthenticatedError } from "@/lib/auth/errors"
 import { ChallengeAnswerError, fetchProgress, submitChallenge, type ChallengeAnswers } from "@/lib/challenges/api"
 import { fetchActivityBySlug, getCachedActivity } from "@/lib/recommendations/api"
 import { colors } from "@/lib/theme/colors"
+import { markActivityCompleted } from "@/lib/to-do/to-do-store"
 import type { Activity, ChallengeInput } from "@touchgrass/types"
 
 type ActivityStatus = "loading" | "ready" | "not-found" | "error"
@@ -101,7 +102,8 @@ export default function ChallengePage() {
     setSaving(true)
     setSaveError(null)
     try {
-      await submitChallenge(activity.id, challenge.key, submitted)
+      const progress = await submitChallenge(activity.id, challenge.key, submitted)
+      if (progress.status === "completed") markActivityCompleted(activity.id)
       Toast.show({ type: "success", text1: "Challenge complete.", visibilityTime: 3000 })
       handleBack()
     } catch (err) {

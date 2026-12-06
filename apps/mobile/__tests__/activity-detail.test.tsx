@@ -142,6 +142,7 @@ const mockFetchActivityBySlug = jest.mocked(Api.fetchActivityBySlug)
 const mockFetchRecommendations = jest.mocked(Api.fetchRecommendations)
 
 import ActivityDetailPage from "@/app/(authed)/activities/[slug]"
+import { ActivityCard } from "@/components/activities/activity-card"
 
 // ── tests ─────────────────────────────────────────────────────────────────────
 describe("ActivityDetailPage", () => {
@@ -368,7 +369,7 @@ describe("ActivityDetailPage", () => {
 
     it("asks to continue the current challenge once the activity is started", async () => {
       clearTodoStore()
-      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id] })
+      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
       mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
       mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
       render(<ActivityDetailPage />)
@@ -380,7 +381,7 @@ describe("ActivityDetailPage", () => {
 
     it("ticks completed challenges and unlocks the next one", async () => {
       clearTodoStore()
-      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id] })
+      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
       jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({
         status: "in_progress",
         submissions: [{ challengeKey: "choose-films", answers: { choices: "Carpenter" }, completedAt: "2026-12-06T00:00:00Z" }],
@@ -404,6 +405,35 @@ describe("ActivityDetailPage", () => {
       clearTodoStore()
     })
 
+    it("shows a completed activity with every challenge ticked and disabled", async () => {
+      clearTodoStore()
+      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [], completedList: [ACTIVITY.id] })
+      jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({
+        status: "completed",
+        submissions: ["choose-films", "record-humming", "cook-recipe"].map((challengeKey) => ({
+          challengeKey,
+          answers: {},
+          completedAt: "2026-12-06T00:00:00Z",
+        })),
+      })
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      expect(await screen.findByText("You've completed all the challenges for this activity.")).toBeTruthy()
+      const items = screen.getAllByTestId("challenge-item")
+      expect(items.map((item) => item.props.accessibilityState)).toEqual([
+        { disabled: true },
+        { disabled: true },
+        { disabled: true },
+      ])
+      expect(items.every((item) => item.props.className.includes("opacity-40"))).toBe(true)
+      expect(screen.UNSAFE_getByType(ActivityCard).props.onTodoPress).toBeUndefined()
+      expect(screen.getAllByTestId("check-icon")).toHaveLength(3)
+      expect(screen.queryByRole("button", { name: "End challenges" })).toBeNull()
+      clearTodoStore()
+    })
+
     describe("End challenges", () => {
       const mockFetchActivityLists = jest.mocked(TodoApi.fetchActivityLists)
 
@@ -416,7 +446,7 @@ describe("ActivityDetailPage", () => {
       })
 
       it("is hidden when the activity hasn't been started", async () => {
-        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [] })
+        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [], completedList: [] })
         render(<ActivityDetailPage />)
         await waitFor(() => expect(mockFetchActivityLists).toHaveBeenCalled())
 
@@ -424,7 +454,7 @@ describe("ActivityDetailPage", () => {
       })
 
       it("resets the activity once the warning is confirmed", async () => {
-        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id] })
+        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
         render(<ActivityDetailPage />)
 
         fireEvent.press(await screen.findByRole("button", { name: "End challenges" }))
@@ -437,7 +467,7 @@ describe("ActivityDetailPage", () => {
       })
 
       it("leaves the activity in progress when the warning is cancelled", async () => {
-        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id] })
+        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
         render(<ActivityDetailPage />)
 
         fireEvent.press(await screen.findByRole("button", { name: "End challenges" }))

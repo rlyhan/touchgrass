@@ -18,6 +18,8 @@ jest.mock("@/lib/challenges/api", () => ({
   fetchProgress: jest.fn(),
 }))
 
+jest.mock("@/lib/to-do/to-do-store", () => ({ markActivityCompleted: jest.fn() }))
+
 jest.mock("react-native-toast-message", () => ({ __esModule: true, default: { show: jest.fn() } }))
 
 jest.mock("react-native-safe-area-context", () => require("@/test-utils/mocks").safeAreaMock)
@@ -26,6 +28,7 @@ jest.mock("lucide-react-native", () => require("@/test-utils/mocks").lucideMock)
 
 import * as ChallengesApi from "@/lib/challenges/api"
 import * as Api from "@/lib/recommendations/api"
+import * as TodoStore from "@/lib/to-do/to-do-store"
 import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 import type { Activity } from "@touchgrass/types"
 import * as ExpoRouter from "expo-router"
@@ -171,7 +174,7 @@ describe("ChallengePage", () => {
     it("saves the answers and goes back to the activity", async () => {
       mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record-with-lyrics" })
       mockGetCachedActivity.mockReturnValue(cookbook)
-      mockSubmitChallenge.mockResolvedValue()
+      mockSubmitChallenge.mockResolvedValue({ status: "in_progress", submissions: [] })
       mockCanGoBack.mockReturnValue(true)
       render(<ChallengePage />)
 
@@ -180,12 +183,24 @@ describe("ChallengePage", () => {
 
       expect(mockSubmitChallenge).toHaveBeenCalledWith(cookbook.id, "record-with-lyrics", { recorded: true })
       expect(mockBack).toHaveBeenCalled()
+      expect(TodoStore.markActivityCompleted).not.toHaveBeenCalled()
+    })
+
+    it("marks the activity completed when the server says the last challenge finished it", async () => {
+      mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record" })
+      mockGetCachedActivity.mockReturnValue(cookbook)
+      mockSubmitChallenge.mockResolvedValue({ status: "completed", submissions: [] })
+      render(<ChallengePage />)
+
+      await act(async () => fireEvent.press(markComplete()))
+
+      expect(TodoStore.markActivityCompleted).toHaveBeenCalledWith(cookbook.id)
     })
 
     it("can be pressed straight away for a challenge with no inputs", async () => {
       mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record" })
       mockGetCachedActivity.mockReturnValue(cookbook)
-      mockSubmitChallenge.mockResolvedValue()
+      mockSubmitChallenge.mockResolvedValue({ status: "in_progress", submissions: [] })
       render(<ChallengePage />)
 
       await act(async () => fireEvent.press(markComplete()))

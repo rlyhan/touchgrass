@@ -22,9 +22,11 @@ import {
 } from "@/lib/to-do/api"
 import {
   clearTodoStore,
+  markActivityCompleted,
   resetActivity,
   startActivity,
   toggleTodoListItem,
+  useCompletedList,
   useInProgressList,
   useTodoList,
 } from "@/lib/to-do/to-do-store"
@@ -41,7 +43,7 @@ const pedalboardId = "activity-build-a-guitar-pedalboard"
 const boxingId = "activity-join-a-beginner-boxing-class"
 
 async function renderLoadedTodoList(savedIds: string[]) {
-  mockFetchActivityLists.mockResolvedValueOnce({ todoList: savedIds, inProgressList: [] })
+  mockFetchActivityLists.mockResolvedValueOnce({ todoList: savedIds, inProgressList: [], completedList: [] })
   const hook = renderHook(() => useTodoList())
   await waitFor(() => expect(hook.result.current).toEqual(savedIds))
   return hook
@@ -197,5 +199,17 @@ describe("to-do store", () => {
     expect(result.current).toEqual([])
     expect(inProgress.result.current).toEqual([pedalboardId])
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }))
+  })
+
+  it("moves an in-progress activity to the front of the completed list once it is completed", async () => {
+    mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId], completedList: [boxingId] })
+    const completed = renderHook(() => useCompletedList())
+    await waitFor(() => expect(completed.result.current).toEqual([boxingId]))
+    const inProgress = renderHook(() => useInProgressList())
+
+    act(() => markActivityCompleted(pedalboardId))
+
+    expect(inProgress.result.current).toEqual([])
+    expect(completed.result.current).toEqual([pedalboardId, boxingId])
   })
 })

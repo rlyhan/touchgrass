@@ -8,15 +8,25 @@ export type ActivityLists = {
   inProgressList: string[]
 }
 
-export async function fetchActivityLists(): Promise<ActivityLists> {
+export type SavedActivityLists = ActivityLists & {
+  completedList: string[]
+}
+
+export async function fetchActivityLists(): Promise<SavedActivityLists> {
   const response = await authedFetch(apiUrl("/profile"))
 
   if (response.status === 401) throw new UnauthenticatedError()
   if (!response.ok) {
     throw new Error(`Failed to load to-do list (${response.status})`)
   }
-  const { profile } = (await response.json()) as { profile: { todoList: string[]; inProgressList?: string[] } }
-  return { todoList: profile.todoList, inProgressList: profile.inProgressList ?? [] }
+  const { profile } = (await response.json()) as {
+    profile: { todoList: string[]; inProgressList?: string[]; completedList?: string[] }
+  }
+  return {
+    todoList: profile.todoList,
+    inProgressList: profile.inProgressList ?? [],
+    completedList: profile.completedList ?? [],
+  }
 }
 
 export async function startActivity(activityId: string): Promise<ActivityLists> {

@@ -17,6 +17,7 @@ const meta = {
     challenges: { control: "object" },
     started: { control: "boolean" },
     completedKeys: { control: "object" },
+    completed: { control: "boolean" },
   },
 } satisfies Meta<typeof ChallengeList>
 
@@ -32,6 +33,10 @@ export const Started: Story = {
 
 export const TwoCompleted: Story = {
   args: { started: true, completedKeys: songChallenges.slice(0, 2).map((challenge) => challenge.key) },
+}
+
+export const Completed: Story = {
+  args: { completed: true, completedKeys: songChallenges.map((challenge) => challenge.key) },
 }
 
 export const Cookbook: Story = {

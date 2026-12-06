@@ -22,7 +22,7 @@ export const activityCardMock = {
 }
 
 export const todoApiMock = {
-  fetchActivityLists: jest.fn(() => Promise.resolve({ todoList: [], inProgressList: [] })),
+  fetchActivityLists: jest.fn(() => Promise.resolve({ todoList: [], inProgressList: [], completedList: [] })),
   startActivity: jest.fn(() => Promise.resolve({ todoList: [], inProgressList: [] })),
   resetActivity: jest.fn(() => Promise.resolve({ todoList: [], inProgressList: [] })),
   fetchTodoActivities: jest.fn(() => Promise.resolve({ todo: [], inProgress: [] })),

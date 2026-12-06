@@ -46,7 +46,7 @@ describe("To-Do page", () => {
     jest.clearAllMocks()
     mockFocusEffects.length = 0
     clearTodoStore()
-    mockFetchActivityLists.mockResolvedValue({ todoList: [pedalboard.id, boxing.id], inProgressList: [] })
+    mockFetchActivityLists.mockResolvedValue({ todoList: [pedalboard.id, boxing.id], inProgressList: [], completedList: [] })
     mockFetchTodoActivities.mockResolvedValue({ todo: [pedalboard, boxing], inProgress: [] })
   })
 
@@ -81,7 +81,7 @@ describe("To-Do page", () => {
   })
 
   it("shows an empty state that links to browse", async () => {
-    mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [] })
+    mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [], completedList: [] })
     mockFetchTodoActivities.mockResolvedValue({ todo: [], inProgress: [] })
     render(<TodoPage />)
 
@@ -107,7 +107,7 @@ describe("To-Do page", () => {
   })
 
   it("lists in-progress activities under the In progress pill", async () => {
-    mockFetchActivityLists.mockResolvedValue({ todoList: [boxing.id], inProgressList: [pedalboard.id] })
+    mockFetchActivityLists.mockResolvedValue({ todoList: [boxing.id], inProgressList: [pedalboard.id], completedList: [] })
     mockFetchTodoActivities.mockResolvedValue({ todo: [boxing], inProgress: [pedalboard] })
     render(<TodoPage />)
     await screen.findByText(boxing.title)
