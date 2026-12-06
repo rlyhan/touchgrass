@@ -41,12 +41,14 @@ export type SubmitChallengeDeps = SessionDeps & {
   getActivitiesByIds: (ids: string[]) => Promise<Activity[]>
   getActivityProgress: GetActivityProgress
   saveChallengeSubmission: (userActivityId: string, challengeKey: string, answers: ChallengeAnswers) => Promise<void>
+  completeActivity: (userActivityId: string) => Promise<void>
 }
 
 export function submitChallengeHandler({
   getActivitiesByIds,
   getActivityProgress,
   saveChallengeSubmission,
+  completeActivity,
   getSessionUserId,
 }: SubmitChallengeDeps) {
   return requireUser<Request<{ activityId: string; challengeKey: string }>>(
@@ -92,7 +94,12 @@ export function submitChallengeHandler({
         return
       }
 
-      await saveChallengeSubmission(progress.userActivityId, parsedKey.data, parsedBody.data.answers as ChallengeAnswers)
+      const { userActivityId } = progress
+      await saveChallengeSubmission(userActivityId, parsedKey.data, parsedBody.data.answers as ChallengeAnswers)
+      completedKeys.add(parsedKey.data)
+      if (challenges.every(({ key }) => completedKeys.has(key))) {
+        await completeActivity(userActivityId)
+      }
       const saved = await getActivityProgress(authUserId, parsedId.data)
       res.status(200).json(progressBody(saved ?? progress))
     },

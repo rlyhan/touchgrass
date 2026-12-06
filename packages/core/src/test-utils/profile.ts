@@ -20,6 +20,7 @@ export function makeProfile(overrides: Partial<Profile> = {}): Profile {
     motivations: ["explore_creative", "learn_think_grow"],
     todoList: [],
     inProgressList: [],
+    completedList: [],
     createdAt: new Date("2026-01-01T00:00:00Z"),
     ...overrides,
   }

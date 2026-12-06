@@ -5,6 +5,7 @@ import { auth, corsOrigins } from "./auth/auth.js"
 import { getSessionUserId } from "./auth/session.js"
 import {
   addToTodoList,
+  completeActivity,
   getActivityProgress,
   getProfileByAuthUserId,
   insertProfile,
@@ -39,6 +40,7 @@ const app = createApp({
   resetActivity,
   getActivityProgress,
   saveChallengeSubmission,
+  completeActivity,
   getSessionUserId,
   loadActivities,
   getActivityBySlug,

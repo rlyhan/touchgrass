@@ -65,6 +65,18 @@ test("GET /profile/to-do returns in-progress activities separately", async () =>
   assert.deepEqual(body.inProgressActivities.map((activity) => activity.id), [stargazing.id])
 })
 
+test("GET /profile/to-do returns completed activities, most recent first", async () => {
+  getProfileByAuthUserId.mock.mockImplementation(async () =>
+    makeProfile({ completedList: [pottery.id, stargazing.id] }),
+  )
+
+  const res = await fetch(`${api.baseUrl}/profile/to-do`)
+
+  assert.equal(res.status, 200)
+  const body = (await res.json()) as { completedActivities: Activity[] }
+  assert.deepEqual(body.completedActivities.map((activity) => activity.id), [pottery.id, stargazing.id])
+})
+
 test("GET /profile/to-do returns 404 when the user has no profile", async () => {
   const res = await fetch(`${api.baseUrl}/profile/to-do`)
 

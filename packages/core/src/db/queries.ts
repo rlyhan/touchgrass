@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm"
+import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm"
 
 import { bfasScoresSchema } from "./validation.js"
 import { db } from "./client.js"
@@ -37,6 +37,16 @@ const profileColumns = {
     select array_agg(ua.activity_id order by ua.started_at, ua.id)
     from user_activities ua
     where ua.profile_id = "profiles"."id" and ua.status = 'in_progress'
+  ), array[]::text[])`,
+  // An activity can be completed more than once, so each appears once, most recently completed first.
+  completedList: sql<string[]>`coalesce((
+    select array_agg(c.activity_id order by c.last_completed_at desc)
+    from (
+      select ua.activity_id, max(ua.completed_at) as last_completed_at
+      from user_activities ua
+      where ua.profile_id = "profiles"."id" and ua.status = 'completed'
+      group by ua.activity_id
+    ) c
   ), array[]::text[])`,
 }
 
@@ -162,7 +172,7 @@ export async function resetActivity(
 
 export type ActivityProgress = {
   userActivityId: string | null
-  status: "todo" | "in_progress" | null
+  status: "todo" | "in_progress" | "completed" | null
   submissions: { challengeKey: string; answers: ChallengeAnswers; completedAt: Date }[]
 }
 
@@ -176,16 +186,12 @@ export async function getActivityProgress(
     .limit(1)
   if (!profile) return null
 
+  // The open row if there is one, otherwise the most recently completed run.
   const [row] = await db
     .select({ id: userActivities.id, status: userActivities.status })
     .from(userActivities)
-    .where(
-      and(
-        eq(userActivities.profileId, profile.id),
-        eq(userActivities.activityId, activityId),
-        sql`${userActivities.status} <> 'completed'`,
-      ),
-    )
+    .where(and(eq(userActivities.profileId, profile.id), eq(userActivities.activityId, activityId)))
+    .orderBy(sql`${userActivities.status} = 'completed'`, desc(userActivities.completedAt))
     .limit(1)
   if (!row) return { userActivityId: null, status: null, submissions: [] }
 
@@ -211,4 +217,11 @@ export async function saveChallengeSubmission(
       target: [challengeSubmissions.userActivityId, challengeSubmissions.challengeKey],
       set: { answers, updatedAt: sql`now()` },
     })
+}
+
+export async function completeActivity(userActivityId: string): Promise<void> {
+  await db
+    .update(userActivities)
+    .set({ status: "completed", completedAt: new Date() })
+    .where(and(eq(userActivities.id, userActivityId), eq(userActivities.status, "in_progress")))
 }

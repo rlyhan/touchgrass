@@ -68,7 +68,7 @@ function inProgress(completedKeys: string[]): ActivityProgress {
 const mocks = createMocks({
   getActivitiesByIds: async (ids) => [song, cookbook].filter((activity) => ids.includes(activity.id)),
 })
-const { getSessionUserId, getActivityProgress, saveChallengeSubmission } = mocks
+const { getSessionUserId, getActivityProgress, saveChallengeSubmission, completeActivity } = mocks
 const api = setupTestApp(mocks)
 
 function submit(challengeKey: string, body: unknown, activityId = song.id) {
@@ -127,6 +127,36 @@ test("PUT a challenge accepts a link on an allowed host and leaves optional inpu
 
   assert.equal(res.status, 200)
   assert.deepEqual(saveChallengeSubmission.mock.calls[0]?.arguments[2], { link: "https://on.soundcloud.com/abc" })
+})
+
+test("PUT the last challenge completes the activity", async () => {
+  getActivityProgress.mock.mockImplementation(async () => inProgress(["hum", "review"]))
+
+  const res = await submit("publish", { answers: { link: "https://soundcloud.com/a" } })
+
+  assert.equal(res.status, 200)
+  assert.deepEqual(completeActivity.mock.calls[0]?.arguments, [USER_ACTIVITY_ID])
+})
+
+test("PUT an earlier challenge leaves the activity in progress", async () => {
+  getActivityProgress.mock.mockImplementation(async () => inProgress(["hum"]))
+
+  const res = await submit("review", { answers: { changes: "Slower chorus" } })
+
+  assert.equal(res.status, 200)
+  assert.equal(completeActivity.mock.callCount(), 0)
+})
+
+test("PUT a challenge returns 409 once the activity is completed", async () => {
+  getActivityProgress.mock.mockImplementation(async () => ({
+    ...inProgress(["hum", "review", "publish"]),
+    status: "completed" as const,
+  }))
+
+  const res = await submit("review", { answers: { changes: "Faster" } })
+
+  assert.equal(res.status, 409)
+  assert.equal(saveChallengeSubmission.mock.callCount(), 0)
 })
 
 test("PUT a challenge rejects invalid answers", async () => {
