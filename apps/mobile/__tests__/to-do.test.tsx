@@ -28,9 +28,10 @@ import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 import * as ExpoRouter from "expo-router"
 
 import TodoPage from "@/app/(authed)/(tabs)/to-do"
+import { ActivityCard } from "@/components/activities/activity-card"
 import { UnauthenticatedError } from "@/lib/auth/errors"
 import * as TodoApi from "@/lib/to-do/api"
-import { clearTodoStore, startActivity, toggleTodoListItem } from "@/lib/to-do/to-do-store"
+import { clearTodoStore, markActivityCompleted, startActivity, toggleTodoListItem } from "@/lib/to-do/to-do-store"
 
 const mockFetchTodoActivities = jest.mocked(TodoApi.fetchTodoActivities)
 const mockFetchActivityLists = jest.mocked(TodoApi.fetchActivityLists)
@@ -47,7 +48,7 @@ describe("To-Do page", () => {
     mockFocusEffects.length = 0
     clearTodoStore()
     mockFetchActivityLists.mockResolvedValue({ todoList: [pedalboard.id, boxing.id], inProgressList: [], completedList: [] })
-    mockFetchTodoActivities.mockResolvedValue({ todo: [pedalboard, boxing], inProgress: [] })
+    mockFetchTodoActivities.mockResolvedValue({ todo: [pedalboard, boxing], inProgress: [], completed: [] })
   })
 
   it("shows a spinner, then the saved activities", async () => {
@@ -57,6 +58,7 @@ describe("To-Do page", () => {
     expect(await screen.findByText(pedalboard.title)).toBeTruthy()
     expect(screen.getByText(boxing.title)).toBeTruthy()
     expect(screen.getByText("Your To-Do list")).toBeTruthy()
+    expect(screen.UNSAFE_getAllByType(ActivityCard)[0]?.props.onTodoPress).toEqual(expect.any(Function))
   })
 
   it("drops an activity as soon as it is removed from the list", async () => {
@@ -82,7 +84,7 @@ describe("To-Do page", () => {
 
   it("shows an empty state that links to browse", async () => {
     mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [], completedList: [] })
-    mockFetchTodoActivities.mockResolvedValue({ todo: [], inProgress: [] })
+    mockFetchTodoActivities.mockResolvedValue({ todo: [], inProgress: [], completed: [] })
     render(<TodoPage />)
 
     fireEvent.press(await screen.findByText("Browse activities"))
@@ -108,7 +110,7 @@ describe("To-Do page", () => {
 
   it("lists in-progress activities under the In progress pill", async () => {
     mockFetchActivityLists.mockResolvedValue({ todoList: [boxing.id], inProgressList: [pedalboard.id], completedList: [] })
-    mockFetchTodoActivities.mockResolvedValue({ todo: [boxing], inProgress: [pedalboard] })
+    mockFetchTodoActivities.mockResolvedValue({ todo: [boxing], inProgress: [pedalboard], completed: [] })
     render(<TodoPage />)
     await screen.findByText(boxing.title)
     expect(screen.queryByText(pedalboard.title)).toBeNull()
@@ -138,5 +140,42 @@ describe("To-Do page", () => {
     fireEvent.press(screen.getByRole("button", { name: "In progress" }))
 
     expect(screen.getByText(/Nothing in progress yet/)).toBeTruthy()
+  })
+
+  it("lists completed activities under the Completed pill", async () => {
+    mockFetchActivityLists.mockResolvedValue({ todoList: [boxing.id], inProgressList: [], completedList: [pedalboard.id] })
+    mockFetchTodoActivities.mockResolvedValue({ todo: [boxing], inProgress: [], completed: [pedalboard] })
+    render(<TodoPage />)
+    await screen.findByText(boxing.title)
+    expect(screen.queryByText(pedalboard.title)).toBeNull()
+
+    fireEvent.press(screen.getByRole("button", { name: "Completed" }))
+
+    expect(screen.getByText(pedalboard.title)).toBeTruthy()
+    expect(screen.queryByText(boxing.title)).toBeNull()
+    expect(screen.UNSAFE_getByType(ActivityCard).props.onTodoPress).toBeUndefined()
+  })
+
+  it("moves an activity to Completed as soon as it is completed", async () => {
+    mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [pedalboard.id], completedList: [] })
+    mockFetchTodoActivities.mockResolvedValue({ todo: [], inProgress: [pedalboard], completed: [] })
+    render(<TodoPage />)
+    fireEvent.press(await screen.findByRole("button", { name: "In progress" }))
+    await screen.findByText(pedalboard.title)
+
+    act(() => markActivityCompleted(pedalboard.id))
+    expect(screen.queryByText(pedalboard.title)).toBeNull()
+
+    fireEvent.press(screen.getByRole("button", { name: "Completed" }))
+    expect(screen.getByText(pedalboard.title)).toBeTruthy()
+  })
+
+  it("shows an empty state when nothing is completed", async () => {
+    render(<TodoPage />)
+    await screen.findByText(pedalboard.title)
+
+    fireEvent.press(screen.getByRole("button", { name: "Completed" }))
+
+    expect(screen.getByText(/Nothing completed yet/)).toBeTruthy()
   })
 })

@@ -25,7 +25,7 @@ export const todoApiMock = {
   fetchActivityLists: jest.fn(() => Promise.resolve({ todoList: [], inProgressList: [], completedList: [] })),
   startActivity: jest.fn(() => Promise.resolve({ todoList: [], inProgressList: [] })),
   resetActivity: jest.fn(() => Promise.resolve({ todoList: [], inProgressList: [] })),
-  fetchTodoActivities: jest.fn(() => Promise.resolve({ todo: [], inProgress: [] })),
+  fetchTodoActivities: jest.fn(() => Promise.resolve({ todo: [], inProgress: [], completed: [] })),
   addToTodoList: jest.fn(() => Promise.resolve([])),
   removeFromTodoList: jest.fn(() => Promise.resolve([])),
 }

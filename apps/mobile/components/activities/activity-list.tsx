@@ -12,6 +12,7 @@ export type ListedActivity = Activity & {
 
 type Props = Omit<FlatListProps<ListedActivity>, "data" | "renderItem" | "keyExtractor"> & {
   activities: ListedActivity[]
+  showTodoButton?: boolean
   ref?: Ref<FlatList<ListedActivity>>
 }
 
@@ -21,7 +22,7 @@ function activityHref({ slug }: ListedActivity): Href {
 
 const ItemSeparator = () => <View style={{ height: 16 }} />
 
-export function ActivityList({ activities, ref, ...listProps }: Props) {
+export function ActivityList({ activities, showTodoButton = true, ref, ...listProps }: Props) {
   const todoList = useTodoList()
   const inProgressList = useInProgressList()
   const renderItem = useCallback(
@@ -40,11 +41,11 @@ export function ActivityList({ activities, ref, ...listProps }: Props) {
           matchLabel={activity.matchLabel}
           inTodoList={todoList.includes(activity.id)}
           inProgress={inProgressList.includes(activity.id)}
-          onTodoPress={() => toggleTodoListItem(activity.id)}
+          onTodoPress={showTodoButton ? () => toggleTodoListItem(activity.id) : undefined}
         />
       </Pressable>
     ),
-    [todoList, inProgressList],
+    [todoList, inProgressList, showTodoButton],
   )
 
   return (

@@ -45,6 +45,7 @@ export async function startActivity(activityId: string): Promise<ActivityLists> 
 export type ListedActivities = {
   todo: Activity[]
   inProgress: Activity[]
+  completed: Activity[]
 }
 
 export async function fetchTodoActivities(): Promise<ListedActivities> {
@@ -54,11 +55,12 @@ export async function fetchTodoActivities(): Promise<ListedActivities> {
   if (!response.ok) {
     throw new Error(`Failed to load to-do activities (${response.status})`)
   }
-  const { activities, inProgressActivities } = (await response.json()) as {
+  const { activities, inProgressActivities, completedActivities } = (await response.json()) as {
     activities: Activity[]
     inProgressActivities?: Activity[]
+    completedActivities?: Activity[]
   }
-  return { todo: activities, inProgress: inProgressActivities ?? [] }
+  return { todo: activities, inProgress: inProgressActivities ?? [], completed: completedActivities ?? [] }
 }
 
 export async function addToTodoList(activityId: string): Promise<string[]> {

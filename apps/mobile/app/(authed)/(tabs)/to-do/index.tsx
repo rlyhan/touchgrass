@@ -10,12 +10,14 @@ import { PrimaryButton } from "@/components/ui/primary-button"
 import { UnauthenticatedError } from "@/lib/auth/errors"
 import { colors } from "@/lib/theme/colors"
 import { fetchTodoActivities, type ListedActivities } from "@/lib/to-do/api"
-import { useInProgressList, useTodoList, useTodoListLoaded } from "@/lib/to-do/to-do-store"
+import { useCompletedList, useInProgressList, useTodoList, useTodoListLoaded } from "@/lib/to-do/to-do-store"
 import { useAsyncData } from "@/lib/use-async-data"
 
-type ListView = "todo" | "in_progress"
+type ListView = "todo" | "in_progress" | "completed"
 
-const EMPTY_LISTS: ListedActivities = { todo: [], inProgress: [] }
+const EMPTY_LISTS: ListedActivities = { todo: [], inProgress: [], completed: [] }
+
+const LIST_KEYS = { todo: "todo", in_progress: "inProgress", completed: "completed" } as const
 
 export default function TodoPage() {
   const [view, setView] = useState<ListView>("todo")
@@ -34,6 +36,7 @@ export default function TodoPage() {
   const { data: fetchedActivities, status, reload } = useAsyncData(fetcher)
   const todoList = useTodoList()
   const inProgressList = useInProgressList()
+  const completedList = useCompletedList()
   const todoListLoaded = useTodoListLoaded()
 
   // Tab screens stay mounted, so refetch on each return to pick up activities added on other screens.
@@ -51,13 +54,16 @@ export default function TodoPage() {
   // Once the store has loaded, follow it so removing or starting an activity moves its card straight away.
   const activities = useMemo(() => {
     if (!fetchedActivities) return []
-    if (!todoListLoaded) return view === "todo" ? fetchedActivities.todo : fetchedActivities.inProgress
+    if (!todoListLoaded) return fetchedActivities[LIST_KEYS[view]]
     const activitiesById = new Map(
-      [...fetchedActivities.todo, ...fetchedActivities.inProgress].map((activity) => [activity.id, activity]),
+      [...fetchedActivities.todo, ...fetchedActivities.inProgress, ...fetchedActivities.completed].map((activity) => [
+        activity.id,
+        activity,
+      ]),
     )
-    const ids = view === "todo" ? todoList : inProgressList
+    const ids = { todo: todoList, in_progress: inProgressList, completed: completedList }[view]
     return ids.flatMap((id) => activitiesById.get(id) ?? [])
-  }, [fetchedActivities, todoList, inProgressList, todoListLoaded, view])
+  }, [fetchedActivities, todoList, inProgressList, completedList, todoListLoaded, view])
 
   if (!fetchedActivities) {
     return (
@@ -84,6 +90,7 @@ export default function TodoPage() {
   return (
     <ActivityListScreen
       activities={activities}
+      showTodoButton={view !== "completed"}
       header={
         <View className="mb-8 mt-10">
           <Text className="text-3xl font-bold tracking-tight text-gray-900">Your To-Do list</Text>
@@ -102,11 +109,22 @@ export default function TodoPage() {
               accessibilityRole="button"
               accessibilityState={{ selected: view === "in_progress" }}
             />
+            <Pill
+              label="Completed"
+              active={view === "completed"}
+              onPress={() => setView("completed")}
+              accessibilityRole="button"
+              accessibilityState={{ selected: view === "completed" }}
+            />
           </View>
         </View>
       }
       empty={
-        view === "in_progress" ? (
+        view === "completed" ? (
+          <Text className="text-center text-base text-gray-500">
+            Nothing completed yet. Finish every challenge in an activity to see it here.
+          </Text>
+        ) : view === "in_progress" ? (
           <Text className="text-center text-base text-gray-500">
             Nothing in progress yet. Open an activity and tap its first challenge to start it.
           </Text>
