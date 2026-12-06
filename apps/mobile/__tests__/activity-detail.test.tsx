@@ -357,6 +357,63 @@ describe("ActivityDetailPage", () => {
       expect(screen.queryByText("Challenges")).toBeNull()
     })
 
+    it("asks to continue the current challenge once the activity is started", async () => {
+      clearTodoStore()
+      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id] })
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      expect(await screen.findByText("Tap to continue this challenge")).toBeTruthy()
+      expect(screen.queryByText("Tap to begin the challenge")).toBeNull()
+      clearTodoStore()
+    })
+
+    describe("End challenges", () => {
+      const mockFetchActivityLists = jest.mocked(TodoApi.fetchActivityLists)
+
+      beforeEach(() => {
+        clearTodoStore()
+      })
+
+      afterEach(() => {
+        clearTodoStore()
+      })
+
+      it("is hidden when the activity hasn't been started", async () => {
+        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [] })
+        render(<ActivityDetailPage />)
+        await waitFor(() => expect(mockFetchActivityLists).toHaveBeenCalled())
+
+        expect(screen.queryByRole("button", { name: "End challenges" })).toBeNull()
+      })
+
+      it("resets the activity once the warning is confirmed", async () => {
+        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id] })
+        render(<ActivityDetailPage />)
+
+        fireEvent.press(await screen.findByRole("button", { name: "End challenges" }))
+        expect(screen.getByText(/resets all your progress/)).toBeTruthy()
+        await act(async () => {
+          fireEvent.press(screen.getAllByRole("button", { name: "End challenges" }).at(-1)!)
+        })
+
+        expect(TodoApi.resetActivity).toHaveBeenCalledWith(ACTIVITY.id)
+      })
+
+      it("leaves the activity in progress when the warning is cancelled", async () => {
+        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id] })
+        render(<ActivityDetailPage />)
+
+        fireEvent.press(await screen.findByRole("button", { name: "End challenges" }))
+        fireEvent.press(screen.getByRole("button", { name: "Cancel" }))
+
+        expect(TodoApi.resetActivity).not.toHaveBeenCalled()
+        expect(screen.queryByText(/resets all your progress/)).toBeNull()
+        expect(screen.getByRole("button", { name: "End challenges" })).toBeTruthy()
+      })
+    })
+
     it("hides the challenges section when challenges is an empty array", () => {
       const empty: Activity = { ...ACTIVITY, challenges: [] }
       mockGetCachedActivity.mockReturnValue(empty)

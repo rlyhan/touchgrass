@@ -4,10 +4,11 @@ import type { ActivityChallenge } from "@touchgrass/types"
 
 type Props = {
   challenges: ActivityChallenge[]
+  started?: boolean
   onChallengePress: (challengeKey: string) => void
 }
 
-export function ChallengeList({ challenges, onChallengePress }: Props) {
+export function ChallengeList({ challenges, started = false, onChallengePress }: Props) {
   return (
     <View className="mt-10">
       <Text className="text-2xl font-semibold text-gray-900">Challenges</Text>
@@ -37,7 +38,9 @@ export function ChallengeList({ challenges, onChallengePress }: Props) {
                   <Text className="mt-1.5 text-sm leading-relaxed text-gray-700">{challenge.instructions}</Text>
                 ) : null}
                 {isCurrent ? (
-                  <Text className="mt-3 text-sm font-semibold text-emerald-700">Tap to begin the challenge</Text>
+                  <Text className="mt-3 text-sm font-semibold text-emerald-700">
+                    {started ? "Tap to continue this challenge" : "Tap to begin the challenge"}
+                  </Text>
                 ) : null}
               </View>
             </Pressable>

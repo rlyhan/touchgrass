@@ -1,15 +1,23 @@
 // A module-level store of the user's to-do and in-progress activity IDs, so every card on every screen
-// shows the same state. Toggles and starts update it immediately and roll back if the request fails.
+// shows the same state. Toggles, starts and resets update it immediately and roll back if the request fails.
 import { useEffect, useSyncExternalStore } from "react"
 import Toast from "react-native-toast-message"
 
-import { addToTodoList, fetchActivityLists, removeFromTodoList, startActivity as requestStartActivity } from "./api"
+import {
+  addToTodoList,
+  fetchActivityLists,
+  removeFromTodoList,
+  resetActivity as requestResetActivity,
+  startActivity as requestStartActivity,
+} from "./api"
 
 const ADDED_MESSAGE = "Added to your To-Do list."
 const REMOVED_MESSAGE = "Removed from your To-Do list."
 const ADD_FAILED_MESSAGE = "There was an error adding this activity to your To-Do list. Please try again later."
 const REMOVE_FAILED_MESSAGE = "There was an error removing this activity from your To-Do list. Please try again later."
 const START_FAILED_MESSAGE = "There was an error starting this activity. Please try again later."
+const RESET_MESSAGE = "Challenges ended. The activity is back on your To-Do list."
+const RESET_FAILED_MESSAGE = "There was an error ending the challenges. Please try again later."
 
 let todoList: readonly string[] = []
 let inProgressList: readonly string[] = []
@@ -99,6 +107,26 @@ export async function startActivity(activityId: string): Promise<void> {
     inProgressList = inProgressList.filter((id) => id !== activityId)
     setTodoList(wasInTodoList && !todoList.includes(activityId) ? [...todoList, activityId] : todoList)
     Toast.show({ type: "error", text1: START_FAILED_MESSAGE, visibilityTime: 5000 })
+  }
+}
+
+export async function resetActivity(activityId: string): Promise<void> {
+  if (!inProgressList.includes(activityId)) return
+  const generation = clearCount
+
+  inProgressList = inProgressList.filter((id) => id !== activityId)
+  setTodoList(todoList.includes(activityId) ? todoList : [...todoList, activityId])
+  try {
+    const saved = await requestResetActivity(activityId)
+    if (generation !== clearCount) return
+    inProgressList = saved.inProgressList
+    setTodoList(saved.todoList)
+    Toast.show({ type: "info", text1: RESET_MESSAGE, visibilityTime: 3000 })
+  } catch {
+    if (generation !== clearCount) return
+    if (!inProgressList.includes(activityId)) inProgressList = [...inProgressList, activityId]
+    setTodoList(todoList.filter((id) => id !== activityId))
+    Toast.show({ type: "error", text1: RESET_FAILED_MESSAGE, visibilityTime: 5000 })
   }
 }
 

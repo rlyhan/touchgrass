@@ -72,3 +72,16 @@ async function sendTodoListUpdate(method: "PUT" | "DELETE", activityId: string):
   const { todoList } = (await response.json()) as { todoList: string[] }
   return todoList
 }
+
+export async function resetActivity(activityId: string): Promise<ActivityLists> {
+  const response = await authedFetch(
+    apiUrl(`/profile/activities/${encodeURIComponent(activityId)}/reset`),
+    { method: "POST" },
+  )
+
+  if (response.status === 401) throw new UnauthenticatedError()
+  if (!response.ok) {
+    throw new Error(`Failed to end challenges (${response.status})`)
+  }
+  return (await response.json()) as ActivityLists
+}

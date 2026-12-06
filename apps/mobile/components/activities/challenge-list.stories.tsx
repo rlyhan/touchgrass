@@ -12,9 +12,10 @@ const cookbookChallenges =
 const meta = {
   title: "Activities/ChallengeList",
   component: ChallengeList,
-  args: { challenges: songChallenges, onChallengePress: fn() },
+  args: { challenges: songChallenges, started: false, onChallengePress: fn() },
   argTypes: {
     challenges: { control: "object" },
+    started: { control: "boolean" },
   },
 } satisfies Meta<typeof ChallengeList>
 
@@ -23,6 +24,10 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Song: Story = {}
+
+export const Started: Story = {
+  args: { started: true },
+}
 
 export const Cookbook: Story = {
   args: { challenges: cookbookChallenges },

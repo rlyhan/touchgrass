@@ -13,6 +13,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { ActivityCard } from "@/components/activities/activity-card"
 import { ChallengeList } from "@/components/activities/challenge-list"
 import { MatchReasons } from "@/components/activities/match-reasons"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { PortableText } from "@/components/ui/portable-text"
 // import { PrimaryButton } from "@/components/ui/primary-button"
 import { UnauthenticatedError } from "@/lib/auth/errors"
@@ -23,7 +24,13 @@ import {
 import { useInterests, useMatchLabels } from "@/lib/recommendations/recommendation-store"
 import { useLoadRecommendationsIfMissing } from "@/lib/recommendations/use-load-recommendations-if-missing"
 import { colors } from "@/lib/theme/colors"
-import { startActivity, toggleTodoListItem, useInProgressList, useTodoList } from "@/lib/to-do/to-do-store"
+import {
+  resetActivity,
+  startActivity,
+  toggleTodoListItem,
+  useInProgressList,
+  useTodoList,
+} from "@/lib/to-do/to-do-store"
 import type { Activity } from "@touchgrass/types"
 
 type ActivityStatus = "loading" | "ready" | "not-found" | "error"
@@ -50,6 +57,7 @@ export default function ActivityDetailPage() {
   const todoList = useTodoList()
   const inProgressList = useInProgressList()
   const { bottom: bottomInset } = useSafeAreaInsets()
+  const [confirmingEnd, setConfirmingEnd] = useState(false)
   useLoadRecommendationsIfMissing()
 
   const cached = slug ? getCachedActivity(slug) : undefined
@@ -210,11 +218,23 @@ export default function ActivityDetailPage() {
         {activity.challenges && activity.challenges.length > 0 ? (
           <ChallengeList
             challenges={activity.challenges}
+            started={inProgressList.includes(activity.id)}
             onChallengePress={(challengeKey) => {
               startActivity(activity.id)
               router.push(`/activities/${activity.slug}/challenges/${challengeKey}` as Href)
             }}
           />
+        ) : null}
+
+        {inProgressList.includes(activity.id) ? (
+          <Pressable
+            onPress={() => setConfirmingEnd(true)}
+            accessibilityRole="button"
+            accessibilityLabel="End challenges"
+            className="mt-6 h-12 items-center justify-center rounded-2xl border border-red-200 bg-white active:bg-red-50"
+          >
+            <Text className="text-base font-semibold text-red-600">End challenges</Text>
+          </Pressable>
         ) : null}
 
         {activity.instructions && activity.instructions.length > 0 ? (
@@ -261,6 +281,18 @@ export default function ActivityDetailPage() {
           <PrimaryButton label="Start this activity" onPress={() => {}} />
         </View> */}
       </ScrollView>
+
+      <ConfirmDialog
+        visible={confirmingEnd}
+        title="End challenges?"
+        message="This resets all your progress and puts the activity back on your To-Do list."
+        confirmLabel="End challenges"
+        onConfirm={() => {
+          setConfirmingEnd(false)
+          resetActivity(activity.id)
+        }}
+        onCancel={() => setConfirmingEnd(false)}
+      />
     </SafeAreaView>
   )
 }

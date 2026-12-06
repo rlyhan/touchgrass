@@ -3,6 +3,7 @@ jest.mock("@/lib/to-do/api", () => ({
   addToTodoList: jest.fn(),
   removeFromTodoList: jest.fn(),
   startActivity: jest.fn(),
+  resetActivity: jest.fn(),
 }))
 
 jest.mock("react-native-toast-message", () => ({
@@ -12,12 +13,26 @@ jest.mock("react-native-toast-message", () => ({
 
 import { act, renderHook, waitFor } from "@testing-library/react-native"
 
-import { addToTodoList, fetchActivityLists, removeFromTodoList, startActivity as requestStartActivity } from "@/lib/to-do/api"
-import { clearTodoStore, startActivity, toggleTodoListItem, useInProgressList, useTodoList } from "@/lib/to-do/to-do-store"
+import {
+  addToTodoList,
+  fetchActivityLists,
+  removeFromTodoList,
+  resetActivity as requestResetActivity,
+  startActivity as requestStartActivity,
+} from "@/lib/to-do/api"
+import {
+  clearTodoStore,
+  resetActivity,
+  startActivity,
+  toggleTodoListItem,
+  useInProgressList,
+  useTodoList,
+} from "@/lib/to-do/to-do-store"
 import Toast from "react-native-toast-message"
 
 const mockFetchActivityLists = jest.mocked(fetchActivityLists)
 const mockRequestStartActivity = jest.mocked(requestStartActivity)
+const mockRequestResetActivity = jest.mocked(requestResetActivity)
 const mockAddToTodoList = jest.mocked(addToTodoList)
 const mockRemoveFromTodoList = jest.mocked(removeFromTodoList)
 const mockShowToast = jest.mocked(Toast.show)
@@ -154,5 +169,33 @@ describe("to-do store", () => {
 
     expect(mockAddToTodoList).not.toHaveBeenCalled()
     expect(mockRemoveFromTodoList).not.toHaveBeenCalled()
+  })
+
+  it("moves an in-progress activity back to the to-do list when it is reset", async () => {
+    const { result } = await renderLoadedTodoList([pedalboardId, boxingId])
+    const inProgress = renderHook(() => useInProgressList())
+    mockRequestStartActivity.mockResolvedValueOnce({ todoList: [boxingId], inProgressList: [pedalboardId] })
+    await act(async () => startActivity(pedalboardId))
+    mockRequestResetActivity.mockResolvedValueOnce({ todoList: [boxingId, pedalboardId], inProgressList: [] })
+
+    await act(async () => resetActivity(pedalboardId))
+
+    expect(mockRequestResetActivity).toHaveBeenCalledWith(pedalboardId)
+    expect(result.current).toEqual([boxingId, pedalboardId])
+    expect(inProgress.result.current).toEqual([])
+  })
+
+  it("keeps the activity in progress and shows an error when resetting fails", async () => {
+    const { result } = await renderLoadedTodoList([pedalboardId])
+    const inProgress = renderHook(() => useInProgressList())
+    mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
+    await act(async () => startActivity(pedalboardId))
+    mockRequestResetActivity.mockRejectedValueOnce(new Error("network error"))
+
+    await act(async () => resetActivity(pedalboardId))
+
+    expect(result.current).toEqual([])
+    expect(inProgress.result.current).toEqual([pedalboardId])
+    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }))
   })
 })
