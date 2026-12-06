@@ -25,6 +25,11 @@ const profileColumns = {
     from user_activities ua
     where ua.profile_id = "profiles"."id" and ua.status = 'todo'
   ), array[]::text[])`,
+  inProgressList: sql<string[]>`coalesce((
+    select array_agg(ua.activity_id order by ua.started_at, ua.id)
+    from user_activities ua
+    where ua.profile_id = "profiles"."id" and ua.status = 'in_progress'
+  ), array[]::text[])`,
 }
 
 export async function insertProfile(newProfile: NewProfile): Promise<Profile> {
@@ -97,5 +102,26 @@ export async function removeFromTodoList(
       ),
     ),
   )
+  return getProfileByAuthUserId(authUserId)
+}
+
+export async function startActivity(
+  authUserId: string, activityId: string
+): Promise<Profile | null> {
+  const [profile] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(eq(profiles.authUserId, authUserId))
+    .limit(1)
+  if (!profile) return null
+
+  await db
+    .insert(userActivities)
+    .values({ profileId: profile.id, activityId, status: "in_progress", startedAt: new Date() })
+    .onConflictDoUpdate({
+      target: [userActivities.profileId, userActivities.activityId],
+      targetWhere: sql`${userActivities.status} <> 'completed'`,
+      set: { status: "in_progress", startedAt: sql`coalesce(${userActivities.startedAt}, now())` },
+    })
   return getProfileByAuthUserId(authUserId)
 }

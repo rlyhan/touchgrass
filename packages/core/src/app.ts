@@ -38,6 +38,8 @@ import {
   getTodoHandler,
   type RemoveTodoDeps,
   removeTodoHandler,
+  type StartActivityDeps,
+  startActivityHandler,
 } from "./routes/to-do/route.js"
 
 export type AuthDeps = {
@@ -54,7 +56,8 @@ export type AppDeps = AuthDeps &
   GetPatternWeightsDeps &
   GetTodoDeps &
   AddTodoDeps &
-  RemoveTodoDeps
+  RemoveTodoDeps &
+  StartActivityDeps
 
 export type AppOptions = {
   disableRateLimits?: boolean
@@ -91,6 +94,7 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   app.get("/profile/to-do", ...maybeLimit(readLimiter), getTodoHandler(deps))
   app.put("/profile/to-do/:activityId", ...maybeLimit(todoLimiter), addTodoHandler(deps))
   app.delete("/profile/to-do/:activityId", ...maybeLimit(todoLimiter), removeTodoHandler(deps))
+  app.post("/profile/activities/:activityId/start", ...maybeLimit(todoLimiter), startActivityHandler(deps))
   app.get("/recommendations", ...maybeLimit(readLimiter), getRecommendationsHandler(deps))
   app.get("/pattern-weights", ...maybeLimit(readLimiter), getPatternWeightsHandler(deps))
   // Must be registered before /activities/:slug, which would otherwise match "search" and "random".

@@ -17,6 +17,7 @@ export const defaultDataDeps: DataDeps = {
   updateProfileByAuthUserId: async () => null,
   addToTodoList: async () => null,
   removeFromTodoList: async () => null,
+  startActivity: async () => null,
   loadActivities: async () => [],
   getActivityBySlug: async () => null,
   getActivitiesByIds: async () => [],

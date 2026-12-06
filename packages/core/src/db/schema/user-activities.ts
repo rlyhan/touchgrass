@@ -11,8 +11,9 @@ export const userActivities = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
     activityId: text("activity_id").notNull(),
-    status: text("status").$type<"todo">().notNull().default("todo"),
+    status: text("status").$type<"todo" | "in_progress">().notNull().default("todo"),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+    startedAt: timestamp("started_at", { withTimezone: true }),
   },
   (table) => [
     // Completed rows are history, so only one open row per activity is allowed.

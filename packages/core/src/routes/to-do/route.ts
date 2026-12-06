@@ -77,6 +77,40 @@ export function removeTodoHandler({ removeFromTodoList, getSessionUserId }: Remo
       res.status(404).json({ error: "Profile not found" })
       return
     }
+    if (profile.inProgressList.includes(parsedId.data)) {
+      res.status(409).json({ error: "End the challenges before removing this activity" })
+      return
+    }
     res.status(200).json({ todoList: profile.todoList })
+  })
+}
+
+export type StartActivityDeps = SessionDeps & {
+  getActivitiesByIds: GetActivitiesByIds
+  startActivity: UpdateTodo
+}
+
+export function startActivityHandler({ startActivity, getSessionUserId, getActivitiesByIds }: StartActivityDeps) {
+  return requireUser<Request<{ activityId: string }>>(getSessionUserId, async (req, res, authUserId) => {
+    const parsedId = activityIdSchema.safeParse(req.params.activityId)
+    if (!parsedId.success) {
+      res.status(400).json({
+        errors: parsedId.error.issues.map(({ path, message }) => ({ path, message })),
+      })
+      return
+    }
+
+    const [activity] = await getActivitiesByIds([parsedId.data])
+    if (!activity) {
+      res.status(404).json({ error: "Activity not found" })
+      return
+    }
+
+    const profile = await startActivity(authUserId, parsedId.data)
+    if (!profile) {
+      res.status(404).json({ error: "Profile not found" })
+      return
+    }
+    res.status(200).json({ todoList: profile.todoList, inProgressList: profile.inProgressList })
   })
 }

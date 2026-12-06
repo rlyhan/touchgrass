@@ -48,7 +48,7 @@ export const profiles = pgTable("profiles", {
     .defaultNow(),
 })
 
-export type Profile = typeof profiles.$inferSelect
+export type Profile = typeof profiles.$inferSelect & { inProgressList: string[] }
 export type NewProfile = typeof profiles.$inferInsert
 export type UpdateProfile = Partial<Pick<
   NewProfile,
