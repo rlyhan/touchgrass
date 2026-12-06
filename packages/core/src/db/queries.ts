@@ -39,12 +39,19 @@ const profileColumns = {
     where ua.profile_id = "profiles"."id" and ua.status = 'in_progress'
   ), array[]::text[])`,
   // An activity can be completed more than once, so each appears once, most recently completed first.
+  // Activities that have been started again (or are back on the to-do list) are left out.
   completedList: sql<string[]>`coalesce((
     select array_agg(c.activity_id order by c.last_completed_at desc)
     from (
       select ua.activity_id, max(ua.completed_at) as last_completed_at
       from user_activities ua
       where ua.profile_id = "profiles"."id" and ua.status = 'completed'
+        and not exists (
+          select 1 from user_activities open_ua
+          where open_ua.profile_id = ua.profile_id
+            and open_ua.activity_id = ua.activity_id
+            and open_ua.status <> 'completed'
+        )
       group by ua.activity_id
     ) c
   ), array[]::text[])`,
