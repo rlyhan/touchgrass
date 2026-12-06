@@ -14,6 +14,14 @@ import { ActivityIndicator } from "react-native"
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(), push: jest.fn() },
   useLocalSearchParams: jest.fn(),
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect } = require("react")
+    useEffect(effect, [effect])
+  },
+}))
+
+jest.mock("@/lib/challenges/api", () => ({
+  fetchProgress: jest.fn(() => Promise.resolve({ status: null, submissions: [] })),
 }))
 
 // ── api ───────────────────────────────────────────────────────────────────────
@@ -40,6 +48,7 @@ jest.mock("@/lib/to-do/api", () => require("@/test-utils/mocks").todoApiMock)
 jest.mock("lucide-react-native", () => require("@/test-utils/mocks").lucideMock)
 
 // ── typed references to mocked modules ────────────────────────────────────────
+import * as ChallengesApi from "@/lib/challenges/api"
 import * as Api from "@/lib/recommendations/api"
 import * as TodoApi from "@/lib/to-do/api"
 import { clearTodoStore } from "@/lib/to-do/to-do-store"
@@ -366,6 +375,32 @@ describe("ActivityDetailPage", () => {
 
       expect(await screen.findByText("Tap to continue this challenge")).toBeTruthy()
       expect(screen.queryByText("Tap to begin the challenge")).toBeNull()
+      clearTodoStore()
+    })
+
+    it("ticks completed challenges and unlocks the next one", async () => {
+      clearTodoStore()
+      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id] })
+      jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({
+        status: "in_progress",
+        submissions: [{ challengeKey: "choose-films", answers: { choices: "Carpenter" }, completedAt: "2026-12-06T00:00:00Z" }],
+      })
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      const first = await screen.findByRole("button", { name: "Challenge 1: Choose a director and two films, completed" })
+      expect(ChallengesApi.fetchProgress).toHaveBeenCalledWith(ACTIVITY.id)
+      expect(first.props.accessibilityState).toEqual({ disabled: false })
+      expect(screen.getByTestId("check-icon")).toBeTruthy()
+      const second = screen.getByRole("button", { name: "Challenge 2: Record a minute of humming" })
+      expect(second.props.accessibilityState).toEqual({ disabled: false })
+      expect(screen.getByText("Tap to continue this challenge")).toBeTruthy()
+      const third = screen.getByRole("button", { name: "Challenge 3: Cook your recipe" })
+      expect(third.props.accessibilityState).toEqual({ disabled: true })
+
+      fireEvent.press(second)
+      expect(mockPush).toHaveBeenCalledWith(`/activities/${ACTIVITY.slug}/challenges/record-humming`)
       clearTodoStore()
     })
 

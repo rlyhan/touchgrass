@@ -8,7 +8,7 @@ import Toast from "react-native-toast-message"
 import { ChallengeInputField } from "@/components/activities/challenge-input-field"
 import { PrimaryButton } from "@/components/ui/primary-button"
 import { UnauthenticatedError } from "@/lib/auth/errors"
-import { ChallengeAnswerError, submitChallenge, type ChallengeAnswers } from "@/lib/challenges/api"
+import { ChallengeAnswerError, fetchProgress, submitChallenge, type ChallengeAnswers } from "@/lib/challenges/api"
 import { fetchActivityBySlug, getCachedActivity } from "@/lib/recommendations/api"
 import { colors } from "@/lib/theme/colors"
 import type { Activity, ChallengeInput } from "@touchgrass/types"
@@ -41,6 +41,7 @@ export default function ChallengePage() {
   const [answers, setAnswers] = useState<ChallengeAnswers>({})
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [alreadyCompleted, setAlreadyCompleted] = useState(false)
 
   function handleBack() {
     if (router.canGoBack()) router.back()
@@ -68,6 +69,23 @@ export default function ChallengePage() {
       cancelled = true
     }
   }, [slug, cached])
+
+  const activityId = activity?.id
+  useEffect(() => {
+    if (!activityId || !challengeKey) return
+    let cancelled = false
+    fetchProgress(activityId)
+      .then((progress) => {
+        const saved = progress.submissions.find((submission) => submission.challengeKey === challengeKey)
+        if (cancelled || !saved) return
+        setAlreadyCompleted(true)
+        setAnswers((current) => (Object.keys(current).length > 0 ? current : saved.answers))
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [activityId, challengeKey])
 
   const challenges = activity?.challenges ?? []
   const challengeIndex = challenges.findIndex((challenge) => challenge.key === challengeKey)
@@ -167,7 +185,7 @@ export default function ChallengePage() {
           <View className="mt-8">
             {saveError ? <Text className="mb-3 text-sm text-red-600">{saveError}</Text> : null}
             <PrimaryButton
-              label={saving ? "Saving…" : "Mark complete"}
+              label={saving ? "Saving…" : alreadyCompleted ? "Save changes" : "Mark complete"}
               onPress={handleMarkComplete}
               disabled={saving || !challenge.inputs.every((input) => isAnswered(input, answers[input.key]))}
             />

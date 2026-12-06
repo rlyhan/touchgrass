@@ -15,6 +15,7 @@ jest.mock("@/lib/auth/fetch", () => ({ authedFetch: jest.fn() }))
 jest.mock("@/lib/challenges/api", () => ({
   ...jest.requireActual("@/lib/challenges/api"),
   submitChallenge: jest.fn(),
+  fetchProgress: jest.fn(),
 }))
 
 jest.mock("react-native-toast-message", () => ({ __esModule: true, default: { show: jest.fn() } }))
@@ -63,12 +64,14 @@ const mockUseLocalSearchParams = jest.mocked(ExpoRouter.useLocalSearchParams)
 const mockGetCachedActivity = jest.mocked(Api.getCachedActivity)
 const mockFetchActivityBySlug = jest.mocked(Api.fetchActivityBySlug)
 const mockSubmitChallenge = jest.mocked(ChallengesApi.submitChallenge)
+const mockFetchProgress = jest.mocked(ChallengesApi.fetchProgress)
 const mockBack = jest.mocked(ExpoRouter.router.back)
 const mockCanGoBack = jest.mocked(ExpoRouter.router.canGoBack)
 
 describe("ChallengePage", () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    mockFetchProgress.mockResolvedValue({ status: "in_progress", submissions: [] })
   })
 
   it("shows the challenge's position, title, instructions and question", () => {
@@ -206,6 +209,20 @@ describe("ChallengePage", () => {
       })
       expect(screen.getByText("SoundCloud link: must be an http or https link")).toBeTruthy()
       expect(mockBack).not.toHaveBeenCalled()
+    })
+
+    it("fills in saved answers and offers to save changes", async () => {
+      mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "set-up-book" })
+      mockGetCachedActivity.mockReturnValue(cookbook)
+      mockFetchProgress.mockResolvedValue({
+        status: "in_progress",
+        submissions: [{ challengeKey: "set-up-book", answers: { "cookbook-title": "Family dinners" }, completedAt: "2026-12-06T00:00:00Z" }],
+      })
+      render(<ChallengePage />)
+
+      expect(await screen.findByRole("button", { name: "Save changes" })).toBeTruthy()
+      expect(mockFetchProgress).toHaveBeenCalledWith(cookbook.id)
+      expect(screen.getByLabelText("What is your cookbook called?").props.value).toBe("Family dinners")
     })
 
     it("shows a general error when saving fails", async () => {

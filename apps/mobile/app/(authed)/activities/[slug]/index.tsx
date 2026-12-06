@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams, type Href } from "expo-router"
+import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router"
 import { ArrowLeft, Lightbulb } from "lucide-react-native"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   ActivityIndicator,
   Pressable,
@@ -17,6 +17,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { PortableText } from "@/components/ui/portable-text"
 // import { PrimaryButton } from "@/components/ui/primary-button"
 import { UnauthenticatedError } from "@/lib/auth/errors"
+import { fetchProgress } from "@/lib/challenges/api"
 import {
   fetchActivityBySlug,
   getCachedActivity,
@@ -58,6 +59,7 @@ export default function ActivityDetailPage() {
   const inProgressList = useInProgressList()
   const { bottom: bottomInset } = useSafeAreaInsets()
   const [confirmingEnd, setConfirmingEnd] = useState(false)
+  const [completedKeys, setCompletedKeys] = useState<string[]>([])
   useLoadRecommendationsIfMissing()
 
   const cached = slug ? getCachedActivity(slug) : undefined
@@ -99,6 +101,28 @@ export default function ActivityDetailPage() {
       cancelled = true
     }
   }, [slug])
+
+  const activityId = activity?.id
+  const started = !!activityId && inProgressList.includes(activityId)
+
+  // Refetched on focus so returning from a challenge screen shows the challenge as done.
+  useFocusEffect(
+    useCallback(() => {
+      if (!activityId || !started) {
+        setCompletedKeys([])
+        return
+      }
+      let cancelled = false
+      fetchProgress(activityId)
+        .then((progress) => {
+          if (!cancelled) setCompletedKeys(progress.submissions.map((submission) => submission.challengeKey))
+        })
+        .catch(() => {})
+      return () => {
+        cancelled = true
+      }
+    }, [activityId, started]),
+  )
 
   if (activityStatus === "loading") {
     return (
@@ -218,7 +242,8 @@ export default function ActivityDetailPage() {
         {activity.challenges && activity.challenges.length > 0 ? (
           <ChallengeList
             challenges={activity.challenges}
-            started={inProgressList.includes(activity.id)}
+            started={started}
+            completedKeys={completedKeys}
             onChallengePress={(challengeKey) => {
               startActivity(activity.id)
               router.push(`/activities/${activity.slug}/challenges/${challengeKey}` as Href)
@@ -226,7 +251,7 @@ export default function ActivityDetailPage() {
           />
         ) : null}
 
-        {inProgressList.includes(activity.id) ? (
+        {started ? (
           <Pressable
             onPress={() => setConfirmingEnd(true)}
             accessibilityRole="button"

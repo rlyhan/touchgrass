@@ -12,10 +12,11 @@ const cookbookChallenges =
 const meta = {
   title: "Activities/ChallengeList",
   component: ChallengeList,
-  args: { challenges: songChallenges, started: false, onChallengePress: fn() },
+  args: { challenges: songChallenges, started: false, completedKeys: [], onChallengePress: fn() },
   argTypes: {
     challenges: { control: "object" },
     started: { control: "boolean" },
+    completedKeys: { control: "object" },
   },
 } satisfies Meta<typeof ChallengeList>
 
@@ -27,6 +28,10 @@ export const Song: Story = {}
 
 export const Started: Story = {
   args: { started: true },
+}
+
+export const TwoCompleted: Story = {
+  args: { started: true, completedKeys: songChallenges.slice(0, 2).map((challenge) => challenge.key) },
 }
 
 export const Cookbook: Story = {
