@@ -1,8 +1,8 @@
-import { eq, sql } from "drizzle-orm"
+import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm"
 
 import { bfasScoresSchema } from "./validation.js"
 import { db } from "./client.js"
-import { type NewProfile, type Profile, type UpdateProfile, profiles } from "./schema/index.js"
+import { type NewProfile, type Profile, type UpdateProfile, profiles, userActivities } from "./schema/index.js"
 
 export type ProfileLookupDeps = {
   getProfileByAuthUserId: (authUserId: string) => Promise<Profile | null>
@@ -15,12 +15,24 @@ function parsePersonality(profile: Profile): Profile {
   return { ...profile, personality: bfasScoresSchema.parse(profile.personality) }
 }
 
+// The to-do list lives in user_activities; profiles.todo_list is no longer read or written.
+// Written as plain SQL because Drizzle leaves column names unqualified in single-table
+// queries, which would make "id" resolve to user_activities.id inside the subquery.
+const profileColumns = {
+  ...getTableColumns(profiles),
+  todoList: sql<string[]>`coalesce((
+    select array_agg(ua.activity_id order by ua.added_at, ua.id)
+    from user_activities ua
+    where ua.profile_id = "profiles"."id" and ua.status = 'todo'
+  ), array[]::text[])`,
+}
+
 export async function insertProfile(newProfile: NewProfile): Promise<Profile> {
   const personality = bfasScoresSchema.parse(newProfile.personality)
   const [created] = await db
     .insert(profiles)
     .values({ ...newProfile, personality })
-    .returning()
+    .returning(profileColumns)
   if (!created) {
     throw new Error("Insert returned no rows")
   }
@@ -31,7 +43,7 @@ export async function getProfileByAuthUserId(
   authUserId: string,
 ): Promise<Profile | null> {
   const [profile] = await db
-    .select()
+    .select(profileColumns)
     .from(profiles)
     .where(eq(profiles.authUserId, authUserId))
     .limit(1)
@@ -48,32 +60,42 @@ export async function updateProfileByAuthUserId(
       personality: updates.personality ? bfasScoresSchema.parse(updates.personality) : undefined
     })
     .where(eq(profiles.authUserId, authUserId))
-    .returning()
+    .returning(profileColumns)
   return updatedProfile ? parsePersonality(updatedProfile) : null
 }
 
 export async function addToTodoList(
   authUserId: string, activityId: string
 ): Promise<Profile | null> {
-  const [updatedProfile] = await db
-    .update(profiles)
-    .set({
-      todoList: sql`CASE WHEN ${activityId} = ANY(${profiles.todoList})
-        THEN ${profiles.todoList}
-        ELSE array_append(${profiles.todoList}, ${activityId}) END`,
-    })
+  const [profile] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
     .where(eq(profiles.authUserId, authUserId))
-    .returning()
-  return updatedProfile ? parsePersonality(updatedProfile) : null
+    .limit(1)
+  if (!profile) return null
+
+  await db
+    .insert(userActivities)
+    .values({ profileId: profile.id, activityId })
+    .onConflictDoNothing({
+      target: [userActivities.profileId, userActivities.activityId],
+      where: sql`${userActivities.status} <> 'completed'`,
+    })
+  return getProfileByAuthUserId(authUserId)
 }
 
 export async function removeFromTodoList(
   authUserId: string, activityId: string
 ): Promise<Profile | null> {
-  const [updatedProfile] = await db
-    .update(profiles)
-    .set({ todoList: sql`array_remove(${profiles.todoList}, ${activityId})` })
-    .where(eq(profiles.authUserId, authUserId))
-    .returning()
-  return updatedProfile ? parsePersonality(updatedProfile) : null
+  await db.delete(userActivities).where(
+    and(
+      eq(userActivities.activityId, activityId),
+      eq(userActivities.status, "todo"),
+      inArray(
+        userActivities.profileId,
+        db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
+      ),
+    ),
+  )
+  return getProfileByAuthUserId(authUserId)
 }
