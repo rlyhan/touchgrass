@@ -33,7 +33,7 @@ import * as TodoApi from "@/lib/to-do/api"
 import { clearTodoStore, toggleTodoListItem } from "@/lib/to-do/to-do-store"
 
 const mockFetchTodoActivities = jest.mocked(TodoApi.fetchTodoActivities)
-const mockFetchTodoList = jest.mocked(TodoApi.fetchTodoList)
+const mockFetchActivityLists = jest.mocked(TodoApi.fetchActivityLists)
 const mockRemoveFromTodoList = jest.mocked(TodoApi.removeFromTodoList)
 const mockPush = jest.mocked(ExpoRouter.router.push)
 const mockReplace = jest.mocked(ExpoRouter.router.replace)
@@ -45,7 +45,7 @@ describe("To-Do page", () => {
     jest.clearAllMocks()
     mockFocusEffects.length = 0
     clearTodoStore()
-    mockFetchTodoList.mockResolvedValue([pedalboard.id, boxing.id])
+    mockFetchActivityLists.mockResolvedValue({ todoList: [pedalboard.id, boxing.id], inProgressList: [] })
     mockFetchTodoActivities.mockResolvedValue([pedalboard, boxing])
   })
 
@@ -80,7 +80,7 @@ describe("To-Do page", () => {
   })
 
   it("shows an empty state that links to browse", async () => {
-    mockFetchTodoList.mockResolvedValue([])
+    mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [] })
     mockFetchTodoActivities.mockResolvedValue([])
     render(<TodoPage />)
 

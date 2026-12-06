@@ -1,16 +1,18 @@
-// A module-level store of the user's to-do activity IDs, so every card on every screen shows the same
-// added state. Toggles update it immediately and roll back if the request fails.
+// A module-level store of the user's to-do and in-progress activity IDs, so every card on every screen
+// shows the same state. Toggles and starts update it immediately and roll back if the request fails.
 import { useEffect, useSyncExternalStore } from "react"
 import Toast from "react-native-toast-message"
 
-import { addToTodoList, fetchTodoList, removeFromTodoList } from "./api"
+import { addToTodoList, fetchActivityLists, removeFromTodoList, startActivity as requestStartActivity } from "./api"
 
 const ADDED_MESSAGE = "Added to your To-Do list."
 const REMOVED_MESSAGE = "Removed from your To-Do list."
 const ADD_FAILED_MESSAGE = "There was an error adding this activity to your To-Do list. Please try again later."
 const REMOVE_FAILED_MESSAGE = "There was an error removing this activity from your To-Do list. Please try again later."
+const START_FAILED_MESSAGE = "There was an error starting this activity. Please try again later."
 
 let todoList: readonly string[] = []
+let inProgressList: readonly string[] = []
 let loadState: "idle" | "loading" | "loaded" = "idle"
 // Bumped on logout so a request started for the previous user doesn't write into the store.
 let clearCount = 0
@@ -31,6 +33,10 @@ function getTodoListSnapshot() {
   return todoList
 }
 
+function getInProgressListSnapshot() {
+  return inProgressList
+}
+
 function getTodoListLoadedSnapshot() {
   return loadState === "loaded"
 }
@@ -44,11 +50,12 @@ function loadTodoListIfMissing() {
   if (loadState !== "idle") return
   loadState = "loading"
   const generation = clearCount
-  fetchTodoList()
-    .then((ids) => {
+  fetchActivityLists()
+    .then((lists) => {
       if (generation !== clearCount) return
       loadState = "loaded"
-      setTodoList(ids)
+      inProgressList = lists.inProgressList
+      setTodoList(lists.todoList)
     })
     .catch(() => {
       if (generation === clearCount) loadState = "idle"
@@ -56,6 +63,7 @@ function loadTodoListIfMissing() {
 }
 
 export async function toggleTodoListItem(activityId: string): Promise<void> {
+  if (inProgressList.includes(activityId)) return
   const generation = clearCount
   const wasInList = todoList.includes(activityId)
   const withoutActivity = () => todoList.filter((id) => id !== activityId)
@@ -73,9 +81,31 @@ export async function toggleTodoListItem(activityId: string): Promise<void> {
   }
 }
 
+export async function startActivity(activityId: string): Promise<void> {
+  if (inProgressList.includes(activityId)) return
+  const generation = clearCount
+  const wasInTodoList = todoList.includes(activityId)
+
+  todoList = todoList.filter((id) => id !== activityId)
+  inProgressList = [...inProgressList, activityId]
+  notify()
+  try {
+    const saved = await requestStartActivity(activityId)
+    if (generation !== clearCount) return
+    inProgressList = saved.inProgressList
+    setTodoList(saved.todoList)
+  } catch {
+    if (generation !== clearCount) return
+    inProgressList = inProgressList.filter((id) => id !== activityId)
+    setTodoList(wasInTodoList && !todoList.includes(activityId) ? [...todoList, activityId] : todoList)
+    Toast.show({ type: "error", text1: START_FAILED_MESSAGE, visibilityTime: 5000 })
+  }
+}
+
 export function clearTodoStore(): void {
   clearCount += 1
   todoList = []
+  inProgressList = []
   loadState = "idle"
   notify()
 }
@@ -85,6 +115,13 @@ export function useTodoList(): readonly string[] {
     loadTodoListIfMissing()
   }, [])
   return useSyncExternalStore(subscribe, getTodoListSnapshot, getTodoListSnapshot)
+}
+
+export function useInProgressList(): readonly string[] {
+  useEffect(() => {
+    loadTodoListIfMissing()
+  }, [])
+  return useSyncExternalStore(subscribe, getInProgressListSnapshot, getInProgressListSnapshot)
 }
 
 export function useTodoListLoaded(): boolean {

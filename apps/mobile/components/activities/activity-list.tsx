@@ -3,7 +3,7 @@ import { useCallback, type Ref } from "react"
 import { FlatList, Pressable, View, type FlatListProps } from "react-native"
 
 import { ActivityCard } from "@/components/activities/activity-card"
-import { toggleTodoListItem, useTodoList } from "@/lib/to-do/to-do-store"
+import { toggleTodoListItem, useInProgressList, useTodoList } from "@/lib/to-do/to-do-store"
 import type { Activity, MatchLabel } from "@touchgrass/types"
 
 export type ListedActivity = Activity & {
@@ -23,6 +23,7 @@ const ItemSeparator = () => <View style={{ height: 16 }} />
 
 export function ActivityList({ activities, ref, ...listProps }: Props) {
   const todoList = useTodoList()
+  const inProgressList = useInProgressList()
   const renderItem = useCallback(
     ({ item: activity }: { item: ListedActivity }) => (
       <Pressable
@@ -38,11 +39,12 @@ export function ActivityList({ activities, ref, ...listProps }: Props) {
           estimatedTime={activity.estimated_time}
           matchLabel={activity.matchLabel}
           inTodoList={todoList.includes(activity.id)}
+          inProgress={inProgressList.includes(activity.id)}
           onTodoPress={() => toggleTodoListItem(activity.id)}
         />
       </Pressable>
     ),
-    [todoList],
+    [todoList, inProgressList],
   )
 
   return (

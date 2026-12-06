@@ -41,6 +41,8 @@ jest.mock("lucide-react-native", () => require("@/test-utils/mocks").lucideMock)
 
 // ── typed references to mocked modules ────────────────────────────────────────
 import * as Api from "@/lib/recommendations/api"
+import * as TodoApi from "@/lib/to-do/api"
+import { clearTodoStore } from "@/lib/to-do/to-do-store"
 import { clearRecommendationStore, setInterests, setMatchLabels } from "@/lib/recommendations/recommendation-store"
 import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 import type { Activity } from "@touchgrass/types"
@@ -334,6 +336,8 @@ describe("ActivityDetailPage", () => {
       fireEvent.press(screen.getByRole("button", { name: "Challenge 1: Choose a director and two films" }))
 
       expect(mockPush).toHaveBeenCalledWith(`/activities/${ACTIVITY.slug}/challenges/choose-films`)
+      expect(TodoApi.startActivity).toHaveBeenCalledWith(ACTIVITY.id)
+      clearTodoStore()
     })
 
     it("doesn't open later challenges, which are disabled", () => {

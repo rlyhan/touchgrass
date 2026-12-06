@@ -23,7 +23,7 @@ import {
 import { useInterests, useMatchLabels } from "@/lib/recommendations/recommendation-store"
 import { useLoadRecommendationsIfMissing } from "@/lib/recommendations/use-load-recommendations-if-missing"
 import { colors } from "@/lib/theme/colors"
-import { toggleTodoListItem, useTodoList } from "@/lib/to-do/to-do-store"
+import { startActivity, toggleTodoListItem, useInProgressList, useTodoList } from "@/lib/to-do/to-do-store"
 import type { Activity } from "@touchgrass/types"
 
 type ActivityStatus = "loading" | "ready" | "not-found" | "error"
@@ -48,6 +48,7 @@ export default function ActivityDetailPage() {
   const sharedActivityTypesByMotivation = matchLabel?.sharedActivityTypesByMotivation
   const interests = useInterests()
   const todoList = useTodoList()
+  const inProgressList = useInProgressList()
   const { bottom: bottomInset } = useSafeAreaInsets()
   useLoadRecommendationsIfMissing()
 
@@ -150,6 +151,7 @@ export default function ActivityDetailPage() {
           estimatedTime={activity.estimated_time}
           size="large"
           inTodoList={todoList.includes(activity.id)}
+          inProgress={inProgressList.includes(activity.id)}
           onTodoPress={() => toggleTodoListItem(activity.id)}
         />
 
@@ -208,9 +210,10 @@ export default function ActivityDetailPage() {
         {activity.challenges && activity.challenges.length > 0 ? (
           <ChallengeList
             challenges={activity.challenges}
-            onChallengePress={(challengeKey) =>
+            onChallengePress={(challengeKey) => {
+              startActivity(activity.id)
               router.push(`/activities/${activity.slug}/challenges/${challengeKey}` as Href)
-            }
+            }}
           />
         ) : null}
 
