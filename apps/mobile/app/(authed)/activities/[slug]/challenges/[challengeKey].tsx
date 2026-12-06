@@ -3,14 +3,25 @@ import { ArrowLeft } from "lucide-react-native"
 import { useEffect, useState } from "react"
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native"
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
+import Toast from "react-native-toast-message"
 
 import { ChallengeInputField } from "@/components/activities/challenge-input-field"
+import { PrimaryButton } from "@/components/ui/primary-button"
 import { UnauthenticatedError } from "@/lib/auth/errors"
+import { ChallengeAnswerError, submitChallenge, type ChallengeAnswers } from "@/lib/challenges/api"
 import { fetchActivityBySlug, getCachedActivity } from "@/lib/recommendations/api"
 import { colors } from "@/lib/theme/colors"
-import type { Activity } from "@touchgrass/types"
+import type { Activity, ChallengeInput } from "@touchgrass/types"
 
 type ActivityStatus = "loading" | "ready" | "not-found" | "error"
+
+const SAVE_FAILED_MESSAGE = "There was an error saving this challenge. Please try again later."
+
+function isAnswered(input: ChallengeInput, value: string | boolean | undefined) {
+  if (!input.required) return true
+  if (input.kind === "confirm") return value === true
+  return input.kind !== "file" && typeof value === "string" && value.trim() !== ""
+}
 
 // Same static-export shell as the activity page: Vercel rewrites every
 // /activities/*/challenges/* request to this one file (see vercel.json).
@@ -27,6 +38,9 @@ export default function ChallengePage() {
   const [activityStatus, setActivityStatus] = useState<ActivityStatus>(
     slug ? (cached ? "ready" : "loading") : "not-found",
   )
+  const [answers, setAnswers] = useState<ChallengeAnswers>({})
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   function handleBack() {
     if (router.canGoBack()) router.back()
@@ -58,6 +72,35 @@ export default function ChallengePage() {
   const challenges = activity?.challenges ?? []
   const challengeIndex = challenges.findIndex((challenge) => challenge.key === challengeKey)
   const challenge = challenges[challengeIndex]
+
+  async function handleMarkComplete() {
+    if (!activity || !challenge) return
+    const submitted = Object.fromEntries(
+      challenge.inputs
+        .filter((input) => input.kind !== "file" && answers[input.key] !== undefined)
+        .map((input) => [input.key, answers[input.key]]),
+    ) as ChallengeAnswers
+    setSaving(true)
+    setSaveError(null)
+    try {
+      await submitChallenge(activity.id, challenge.key, submitted)
+      Toast.show({ type: "success", text1: "Challenge complete.", visibilityTime: 3000 })
+      handleBack()
+    } catch (err) {
+      if (err instanceof UnauthenticatedError) {
+        router.replace("/sign-in" as Href)
+        return
+      }
+      if (err instanceof ChallengeAnswerError) {
+        const label = challenge.inputs.find((input) => input.key === err.inputKey)?.label
+        setSaveError(label ? `${label}: ${err.message}` : err.message)
+      } else {
+        setSaveError(SAVE_FAILED_MESSAGE)
+      }
+    } finally {
+      setSaving(false)
+    }
+  }
 
   if (activityStatus === "loading") {
     return (
@@ -111,10 +154,24 @@ export default function ChallengePage() {
           {challenge.inputs.length > 0 ? (
             <View className="mt-8 gap-6">
               {challenge.inputs.map((input) => (
-                <ChallengeInputField key={input.key} input={input} />
+                <ChallengeInputField
+                  key={input.key}
+                  input={input}
+                  value={answers[input.key]}
+                  onChange={(value) => setAnswers((current) => ({ ...current, [input.key]: value }))}
+                />
               ))}
             </View>
           ) : null}
+
+          <View className="mt-8">
+            {saveError ? <Text className="mb-3 text-sm text-red-600">{saveError}</Text> : null}
+            <PrimaryButton
+              label={saving ? "Saving…" : "Mark complete"}
+              onPress={handleMarkComplete}
+              disabled={saving || !challenge.inputs.every((input) => isAnswered(input, answers[input.key]))}
+            />
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

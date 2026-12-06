@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native"
 
 jest.mock("expo-router", () => ({
   router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() },
@@ -10,10 +10,20 @@ jest.mock("@/lib/recommendations/api", () => ({
   fetchActivityBySlug: jest.fn(),
 }))
 
+jest.mock("@/lib/auth/fetch", () => ({ authedFetch: jest.fn() }))
+
+jest.mock("@/lib/challenges/api", () => ({
+  ...jest.requireActual("@/lib/challenges/api"),
+  submitChallenge: jest.fn(),
+}))
+
+jest.mock("react-native-toast-message", () => ({ __esModule: true, default: { show: jest.fn() } }))
+
 jest.mock("react-native-safe-area-context", () => require("@/test-utils/mocks").safeAreaMock)
 
 jest.mock("lucide-react-native", () => require("@/test-utils/mocks").lucideMock)
 
+import * as ChallengesApi from "@/lib/challenges/api"
 import * as Api from "@/lib/recommendations/api"
 import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 import type { Activity } from "@touchgrass/types"
@@ -52,6 +62,9 @@ const cookbook: Activity = {
 const mockUseLocalSearchParams = jest.mocked(ExpoRouter.useLocalSearchParams)
 const mockGetCachedActivity = jest.mocked(Api.getCachedActivity)
 const mockFetchActivityBySlug = jest.mocked(Api.fetchActivityBySlug)
+const mockSubmitChallenge = jest.mocked(ChallengesApi.submitChallenge)
+const mockBack = jest.mocked(ExpoRouter.router.back)
+const mockCanGoBack = jest.mocked(ExpoRouter.router.canGoBack)
 
 describe("ChallengePage", () => {
   beforeEach(() => {
@@ -79,6 +92,17 @@ describe("ChallengePage", () => {
     expect(screen.queryByRole("checkbox")).toBeNull()
   })
 
+  it("toggles a tick box input", () => {
+    mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record-with-lyrics" })
+    mockGetCachedActivity.mockReturnValue(cookbook)
+    render(<ChallengePage />)
+
+    const checkbox = screen.getByRole("checkbox", { name: "I've recorded my song with lyrics" })
+    expect(checkbox.props.accessibilityState).toEqual({ checked: false })
+    fireEvent.press(checkbox)
+    expect(checkbox.props.accessibilityState).toEqual({ checked: true })
+  })
+
   it("shows long text and link inputs", () => {
     mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "write-final-recipe" })
     mockGetCachedActivity.mockReturnValue(cookbook)
@@ -86,6 +110,15 @@ describe("ChallengePage", () => {
 
     expect(screen.getByLabelText("What would you change?")).toBeTruthy()
     expect(screen.getByLabelText("SoundCloud link")).toBeTruthy()
+  })
+
+  it("shows a placeholder for photo inputs", () => {
+    mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "write-final-recipe" })
+    mockGetCachedActivity.mockReturnValue(cookbook)
+    render(<ChallengePage />)
+
+    expect(screen.getByText("Photo of your cooked dish (optional)")).toBeTruthy()
+    expect(screen.getByText("Photo uploads are coming soon")).toBeTruthy()
   })
 
   it("fetches the activity when it isn't cached", async () => {
@@ -113,5 +146,77 @@ describe("ChallengePage", () => {
     render(<ChallengePage />)
 
     await waitFor(() => expect(screen.getByText("Couldn't load challenge.")).toBeTruthy())
+  })
+
+  describe("Mark complete", () => {
+    function markComplete() {
+      return screen.getByRole("button", { name: "Mark complete" })
+    }
+
+    it("is disabled until every required input is answered", () => {
+      mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "set-up-book" })
+      mockGetCachedActivity.mockReturnValue(cookbook)
+      render(<ChallengePage />)
+
+      expect(markComplete().props.accessibilityState).toEqual({ disabled: true })
+      fireEvent.changeText(screen.getByLabelText("What is your cookbook called?"), "   ")
+      expect(markComplete().props.accessibilityState).toEqual({ disabled: true })
+      fireEvent.changeText(screen.getByLabelText("What is your cookbook called?"), "Family dinners")
+      expect(markComplete().props.accessibilityState).toEqual({ disabled: false })
+    })
+
+    it("saves the answers and goes back to the activity", async () => {
+      mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record-with-lyrics" })
+      mockGetCachedActivity.mockReturnValue(cookbook)
+      mockSubmitChallenge.mockResolvedValue()
+      mockCanGoBack.mockReturnValue(true)
+      render(<ChallengePage />)
+
+      fireEvent.press(screen.getByRole("checkbox", { name: "I've recorded my song with lyrics" }))
+      await act(async () => fireEvent.press(markComplete()))
+
+      expect(mockSubmitChallenge).toHaveBeenCalledWith(cookbook.id, "record-with-lyrics", { recorded: true })
+      expect(mockBack).toHaveBeenCalled()
+    })
+
+    it("can be pressed straight away for a challenge with no inputs", async () => {
+      mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record" })
+      mockGetCachedActivity.mockReturnValue(cookbook)
+      mockSubmitChallenge.mockResolvedValue()
+      render(<ChallengePage />)
+
+      await act(async () => fireEvent.press(markComplete()))
+
+      expect(mockSubmitChallenge).toHaveBeenCalledWith(cookbook.id, "record", {})
+    })
+
+    it("shows which answer the server rejected and stays on the screen", async () => {
+      mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "write-final-recipe" })
+      mockGetCachedActivity.mockReturnValue(cookbook)
+      mockSubmitChallenge.mockRejectedValue(new ChallengesApi.ChallengeAnswerError("link", "must be an http or https link"))
+      render(<ChallengePage />)
+
+      fireEvent.changeText(screen.getByLabelText("What would you change?"), "Less salt")
+      fireEvent.changeText(screen.getByLabelText("SoundCloud link"), "soundcloud")
+      await act(async () => fireEvent.press(markComplete()))
+
+      expect(mockSubmitChallenge).toHaveBeenCalledWith(cookbook.id, "write-final-recipe", {
+        notes: "Less salt",
+        link: "soundcloud",
+      })
+      expect(screen.getByText("SoundCloud link: must be an http or https link")).toBeTruthy()
+      expect(mockBack).not.toHaveBeenCalled()
+    })
+
+    it("shows a general error when saving fails", async () => {
+      mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record" })
+      mockGetCachedActivity.mockReturnValue(cookbook)
+      mockSubmitChallenge.mockRejectedValue(new Error("network error"))
+      render(<ChallengePage />)
+
+      await act(async () => fireEvent.press(markComplete()))
+
+      expect(screen.getByText("There was an error saving this challenge. Please try again later.")).toBeTruthy()
+    })
   })
 })

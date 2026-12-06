@@ -113,7 +113,7 @@ export const RECOMMENDATIONS: Activity[] = [
         key: "record-humming",
         title: "Record a minute of humming",
         instructions: "Set up your recording device and get your instrument. Then play for one minute and hum along while thinking about something. Don't sing any words yet. You don't need to upload the recording.",
-        inputs: []
+        inputs: [{ key: "recorded-humming", label: "I've recorded a minute of humming", kind: "confirm", required: true }]
       },
       {
         key: "review-recording",
