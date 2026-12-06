@@ -51,6 +51,19 @@ test("GET /profile/to-do returns the saved activities", async () => {
   assert.deepEqual(body.activities.map((activity) => activity.id), [stargazing.id, pottery.id])
 })
 
+test("GET /profile/to-do returns in-progress activities separately", async () => {
+  getProfileByAuthUserId.mock.mockImplementation(async () =>
+    makeProfile({ todoList: [pottery.id], inProgressList: [stargazing.id] }),
+  )
+
+  const res = await fetch(`${api.baseUrl}/profile/to-do`)
+
+  assert.equal(res.status, 200)
+  const body = (await res.json()) as { activities: Activity[]; inProgressActivities: Activity[] }
+  assert.deepEqual(body.activities.map((activity) => activity.id), [pottery.id])
+  assert.deepEqual(body.inProgressActivities.map((activity) => activity.id), [stargazing.id])
+})
+
 test("GET /profile/to-do returns 404 when the user has no profile", async () => {
   const res = await fetch(`${api.baseUrl}/profile/to-do`)
 

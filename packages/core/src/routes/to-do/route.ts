@@ -23,8 +23,11 @@ export function getTodoHandler({ getProfileByAuthUserId, getSessionUserId, getAc
       return
     }
 
-    const activities = await getActivitiesByIds(profile.todoList)
-    res.status(200).json({ activities })
+    const activities = await getActivitiesByIds([...profile.todoList, ...profile.inProgressList])
+    res.status(200).json({
+      activities: activities.filter((activity) => profile.todoList.includes(activity.id)),
+      inProgressActivities: activities.filter((activity) => profile.inProgressList.includes(activity.id)),
+    })
   })
 }
 

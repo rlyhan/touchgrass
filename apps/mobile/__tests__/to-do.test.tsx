@@ -30,11 +30,12 @@ import * as ExpoRouter from "expo-router"
 import TodoPage from "@/app/(authed)/(tabs)/to-do"
 import { UnauthenticatedError } from "@/lib/auth/errors"
 import * as TodoApi from "@/lib/to-do/api"
-import { clearTodoStore, toggleTodoListItem } from "@/lib/to-do/to-do-store"
+import { clearTodoStore, startActivity, toggleTodoListItem } from "@/lib/to-do/to-do-store"
 
 const mockFetchTodoActivities = jest.mocked(TodoApi.fetchTodoActivities)
 const mockFetchActivityLists = jest.mocked(TodoApi.fetchActivityLists)
 const mockRemoveFromTodoList = jest.mocked(TodoApi.removeFromTodoList)
+const mockStartActivity = jest.mocked(TodoApi.startActivity)
 const mockPush = jest.mocked(ExpoRouter.router.push)
 const mockReplace = jest.mocked(ExpoRouter.router.replace)
 
@@ -46,7 +47,7 @@ describe("To-Do page", () => {
     mockFocusEffects.length = 0
     clearTodoStore()
     mockFetchActivityLists.mockResolvedValue({ todoList: [pedalboard.id, boxing.id], inProgressList: [] })
-    mockFetchTodoActivities.mockResolvedValue([pedalboard, boxing])
+    mockFetchTodoActivities.mockResolvedValue({ todo: [pedalboard, boxing], inProgress: [] })
   })
 
   it("shows a spinner, then the saved activities", async () => {
@@ -81,7 +82,7 @@ describe("To-Do page", () => {
 
   it("shows an empty state that links to browse", async () => {
     mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [] })
-    mockFetchTodoActivities.mockResolvedValue([])
+    mockFetchTodoActivities.mockResolvedValue({ todo: [], inProgress: [] })
     render(<TodoPage />)
 
     fireEvent.press(await screen.findByText("Browse activities"))
@@ -103,5 +104,39 @@ describe("To-Do page", () => {
     render(<TodoPage />)
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/sign-in"))
+  })
+
+  it("lists in-progress activities under the In progress pill", async () => {
+    mockFetchActivityLists.mockResolvedValue({ todoList: [boxing.id], inProgressList: [pedalboard.id] })
+    mockFetchTodoActivities.mockResolvedValue({ todo: [boxing], inProgress: [pedalboard] })
+    render(<TodoPage />)
+    await screen.findByText(boxing.title)
+    expect(screen.queryByText(pedalboard.title)).toBeNull()
+
+    fireEvent.press(screen.getByRole("button", { name: "In progress" }))
+
+    expect(screen.getByText(pedalboard.title)).toBeTruthy()
+    expect(screen.queryByText(boxing.title)).toBeNull()
+  })
+
+  it("moves an activity to In progress as soon as it is started", async () => {
+    mockStartActivity.mockResolvedValue({ todoList: [boxing.id], inProgressList: [pedalboard.id] })
+    render(<TodoPage />)
+    await screen.findByText(pedalboard.title)
+
+    await act(() => startActivity(pedalboard.id))
+    expect(screen.queryByText(pedalboard.title)).toBeNull()
+
+    fireEvent.press(screen.getByRole("button", { name: "In progress" }))
+    expect(screen.getByText(pedalboard.title)).toBeTruthy()
+  })
+
+  it("shows an empty state when nothing is in progress", async () => {
+    render(<TodoPage />)
+    await screen.findByText(pedalboard.title)
+
+    fireEvent.press(screen.getByRole("button", { name: "In progress" }))
+
+    expect(screen.getByText(/Nothing in progress yet/)).toBeTruthy()
   })
 })

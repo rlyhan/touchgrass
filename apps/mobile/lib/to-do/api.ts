@@ -32,15 +32,23 @@ export async function startActivity(activityId: string): Promise<ActivityLists> 
   return (await response.json()) as ActivityLists
 }
 
-export async function fetchTodoActivities(): Promise<Activity[]> {
+export type ListedActivities = {
+  todo: Activity[]
+  inProgress: Activity[]
+}
+
+export async function fetchTodoActivities(): Promise<ListedActivities> {
   const response = await authedFetch(apiUrl("/profile/to-do"))
 
   if (response.status === 401) throw new UnauthenticatedError()
   if (!response.ok) {
     throw new Error(`Failed to load to-do activities (${response.status})`)
   }
-  const { activities } = (await response.json()) as { activities: Activity[] }
-  return activities
+  const { activities, inProgressActivities } = (await response.json()) as {
+    activities: Activity[]
+    inProgressActivities?: Activity[]
+  }
+  return { todo: activities, inProgress: inProgressActivities ?? [] }
 }
 
 export async function addToTodoList(activityId: string): Promise<string[]> {
