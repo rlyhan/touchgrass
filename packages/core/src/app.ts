@@ -32,6 +32,12 @@ import {
   getPatternWeightsHandler,
 } from "./routes/pattern-weights/route.js"
 import {
+  type GetProgressDeps,
+  getProgressHandler,
+  type SubmitChallengeDeps,
+  submitChallengeHandler,
+} from "./routes/challenges/route.js"
+import {
   type AddTodoDeps,
   addTodoHandler,
   type GetTodoDeps,
@@ -60,7 +66,9 @@ export type AppDeps = AuthDeps &
   AddTodoDeps &
   RemoveTodoDeps &
   StartActivityDeps &
-  ResetActivityDeps
+  ResetActivityDeps &
+  GetProgressDeps &
+  SubmitChallengeDeps
 
 export type AppOptions = {
   disableRateLimits?: boolean
@@ -99,6 +107,12 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   app.delete("/profile/to-do/:activityId", ...maybeLimit(todoLimiter), removeTodoHandler(deps))
   app.post("/profile/activities/:activityId/start", ...maybeLimit(todoLimiter), startActivityHandler(deps))
   app.post("/profile/activities/:activityId/reset", ...maybeLimit(todoLimiter), resetActivityHandler(deps))
+  app.get("/profile/activities/:activityId/progress", ...maybeLimit(readLimiter), getProgressHandler(deps))
+  app.put(
+    "/profile/activities/:activityId/challenges/:challengeKey",
+    ...maybeLimit(todoLimiter),
+    submitChallengeHandler(deps),
+  )
   app.get("/recommendations", ...maybeLimit(readLimiter), getRecommendationsHandler(deps))
   app.get("/pattern-weights", ...maybeLimit(readLimiter), getPatternWeightsHandler(deps))
   // Must be registered before /activities/:slug, which would otherwise match "search" and "random".

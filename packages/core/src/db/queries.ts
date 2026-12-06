@@ -2,7 +2,15 @@ import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm"
 
 import { bfasScoresSchema } from "./validation.js"
 import { db } from "./client.js"
-import { type NewProfile, type Profile, type UpdateProfile, profiles, userActivities } from "./schema/index.js"
+import {
+  type ChallengeAnswers,
+  challengeSubmissions,
+  type NewProfile,
+  type Profile,
+  type UpdateProfile,
+  profiles,
+  userActivities,
+} from "./schema/index.js"
 
 export type ProfileLookupDeps = {
   getProfileByAuthUserId: (authUserId: string) => Promise<Profile | null>
@@ -129,18 +137,78 @@ export async function startActivity(
 export async function resetActivity(
   authUserId: string, activityId: string
 ): Promise<Profile | null> {
-  await db
-    .update(userActivities)
-    .set({ status: "todo", startedAt: null })
-    .where(
-      and(
-        eq(userActivities.activityId, activityId),
-        eq(userActivities.status, "in_progress"),
+  const ownedInProgress = and(
+    eq(userActivities.activityId, activityId),
+    eq(userActivities.status, "in_progress"),
+    inArray(
+      userActivities.profileId,
+      db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
+    ),
+  )
+  // Submissions go first because the update below takes the row out of in_progress.
+  await db.batch([
+    db
+      .delete(challengeSubmissions)
+      .where(
         inArray(
-          userActivities.profileId,
-          db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
+          challengeSubmissions.userActivityId,
+          db.select({ id: userActivities.id }).from(userActivities).where(ownedInProgress),
         ),
       ),
-    )
+    db.update(userActivities).set({ status: "todo", startedAt: null }).where(ownedInProgress),
+  ])
   return getProfileByAuthUserId(authUserId)
+}
+
+export type ActivityProgress = {
+  userActivityId: string | null
+  status: "todo" | "in_progress" | null
+  submissions: { challengeKey: string; answers: ChallengeAnswers; completedAt: Date }[]
+}
+
+export async function getActivityProgress(
+  authUserId: string, activityId: string
+): Promise<ActivityProgress | null> {
+  const [profile] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(eq(profiles.authUserId, authUserId))
+    .limit(1)
+  if (!profile) return null
+
+  const [row] = await db
+    .select({ id: userActivities.id, status: userActivities.status })
+    .from(userActivities)
+    .where(
+      and(
+        eq(userActivities.profileId, profile.id),
+        eq(userActivities.activityId, activityId),
+        sql`${userActivities.status} <> 'completed'`,
+      ),
+    )
+    .limit(1)
+  if (!row) return { userActivityId: null, status: null, submissions: [] }
+
+  const submissions = await db
+    .select({
+      challengeKey: challengeSubmissions.challengeKey,
+      answers: challengeSubmissions.answers,
+      completedAt: challengeSubmissions.completedAt,
+    })
+    .from(challengeSubmissions)
+    .where(eq(challengeSubmissions.userActivityId, row.id))
+    .orderBy(challengeSubmissions.completedAt)
+  return { userActivityId: row.id, status: row.status, submissions }
+}
+
+export async function saveChallengeSubmission(
+  userActivityId: string, challengeKey: string, answers: ChallengeAnswers
+): Promise<void> {
+  await db
+    .insert(challengeSubmissions)
+    .values({ userActivityId, challengeKey, answers })
+    .onConflictDoUpdate({
+      target: [challengeSubmissions.userActivityId, challengeSubmissions.challengeKey],
+      set: { answers, updatedAt: sql`now()` },
+    })
 }
