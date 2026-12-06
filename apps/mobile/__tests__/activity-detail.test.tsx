@@ -434,6 +434,37 @@ describe("ActivityDetailPage", () => {
       clearTodoStore()
     })
 
+    it("starts a fresh run when doing a completed activity again", async () => {
+      clearTodoStore()
+      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [], completedList: [ACTIVITY.id] })
+      jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({ status: "in_progress", submissions: [] })
+      jest.mocked(ChallengesApi.fetchProgress).mockResolvedValueOnce({
+        status: "completed",
+        submissions: ["choose-films", "record-humming", "cook-recipe"].map((challengeKey) => ({
+          challengeKey,
+          answers: {},
+          completedAt: "2026-12-06T00:00:00Z",
+        })),
+      })
+      jest.mocked(TodoApi.startActivity).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id] })
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      fireEvent.press(await screen.findByRole("button", { name: "Do this challenge again" }))
+      expect(screen.getByText("Do this challenge again?")).toBeTruthy()
+      await act(async () => {
+        fireEvent.press(screen.getByRole("button", { name: "Start again" }))
+      })
+
+      expect(TodoApi.startActivity).toHaveBeenCalledWith(ACTIVITY.id)
+      expect(screen.queryByText("You've completed all the challenges for this activity.")).toBeNull()
+      const first = screen.getByRole("button", { name: "Challenge 1: Choose a director and two films" })
+      expect(first.props.accessibilityState).toEqual({ disabled: false })
+      expect(screen.getByRole("button", { name: "End challenges" })).toBeTruthy()
+      clearTodoStore()
+    })
+
     describe("End challenges", () => {
       const mockFetchActivityLists = jest.mocked(TodoApi.fetchActivityLists)
 

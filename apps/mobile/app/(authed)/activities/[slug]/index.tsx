@@ -60,7 +60,7 @@ export default function ActivityDetailPage() {
   const inProgressList = useInProgressList()
   const { bottom: bottomInset } = useSafeAreaInsets()
   const completedList = useCompletedList()
-  const [confirmingEnd, setConfirmingEnd] = useState(false)
+  const [confirming, setConfirming] = useState<"end" | "again" | null>(null)
   const [completedKeys, setCompletedKeys] = useState<string[]>([])
   const [completed, setCompleted] = useState(false)
   useLoadRecommendationsIfMissing()
@@ -130,6 +130,15 @@ export default function ActivityDetailPage() {
 
   // Refetched on focus so returning from a challenge screen shows the challenge as done.
   useFocusEffect(loadProgress)
+
+  async function handleDoAgain() {
+    if (!activityId) return
+    setConfirming(null)
+    setCompletedKeys([])
+    setCompleted(false)
+    await startActivity(activityId)
+    loadProgress()
+  }
 
   if (activityStatus === "loading") {
     return (
@@ -259,9 +268,20 @@ export default function ActivityDetailPage() {
           />
         ) : null}
 
+        {completed && !started ? (
+          <Pressable
+            onPress={() => setConfirming("again")}
+            accessibilityRole="button"
+            accessibilityLabel="Do this challenge again"
+            className="mt-6 h-12 items-center justify-center rounded-2xl border border-emerald-200 bg-white active:bg-emerald-50"
+          >
+            <Text className="text-base font-semibold text-emerald-700">Do this challenge again</Text>
+          </Pressable>
+        ) : null}
+
         {started ? (
           <Pressable
-            onPress={() => setConfirmingEnd(true)}
+            onPress={() => setConfirming("end")}
             accessibilityRole="button"
             accessibilityLabel="End challenges"
             className="mt-6 h-12 items-center justify-center rounded-2xl border border-red-200 bg-white active:bg-red-50"
@@ -316,15 +336,23 @@ export default function ActivityDetailPage() {
       </ScrollView>
 
       <ConfirmDialog
-        visible={confirmingEnd}
+        visible={confirming === "end"}
         title="End challenges?"
         message="This resets all your progress and puts the activity back on your To-Do list."
         confirmLabel="End challenges"
         onConfirm={() => {
-          setConfirmingEnd(false)
+          setConfirming(null)
           resetActivity(activity.id)
         }}
-        onCancel={() => setConfirmingEnd(false)}
+        onCancel={() => setConfirming(null)}
+      />
+      <ConfirmDialog
+        visible={confirming === "again"}
+        title="Do this challenge again?"
+        message="You'll start again from the first challenge. Your completed answers are kept."
+        confirmLabel="Start again"
+        onConfirm={handleDoAgain}
+        onCancel={() => setConfirming(null)}
       />
     </SafeAreaView>
   )

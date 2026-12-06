@@ -212,4 +212,26 @@ describe("to-do store", () => {
     expect(inProgress.result.current).toEqual([])
     expect(completed.result.current).toEqual([pedalboardId, boxingId])
   })
+
+  it("takes a completed activity out of the completed list when it is started again", async () => {
+    mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [], completedList: [pedalboardId] })
+    const completed = renderHook(() => useCompletedList())
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
+    mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
+
+    await act(async () => startActivity(pedalboardId))
+
+    expect(completed.result.current).toEqual([])
+  })
+
+  it("puts a restarted activity back in the completed list when starting fails", async () => {
+    mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [], completedList: [pedalboardId] })
+    const completed = renderHook(() => useCompletedList())
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
+    mockRequestStartActivity.mockRejectedValueOnce(new Error("network error"))
+
+    await act(async () => startActivity(pedalboardId))
+
+    expect(completed.result.current).toEqual([pedalboardId])
+  })
 })
