@@ -1,8 +1,6 @@
 import { jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
-import { userActivities } from "./user-activities.js"
-
-export type ChallengeAnswers = Record<string, string | boolean>
+import { type ChallengeAnswers, userActivities } from "./user-activities.js"
 
 export const challengeSubmissions = pgTable(
   "challenge_submissions",

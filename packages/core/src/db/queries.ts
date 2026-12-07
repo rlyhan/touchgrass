@@ -4,7 +4,6 @@ import { bfasScoresSchema } from "./validation.js"
 import { db } from "./client.js"
 import {
   type ChallengeAnswers,
-  challengeSubmissions,
   type NewProfile,
   type Profile,
   type UpdateProfile,
@@ -92,32 +91,14 @@ export async function addToTodoList(
     .limit(1)
   if (!profile) return null
 
-  // The previous run's answers are cleared when a completed activity is added or started again.
-  await db.batch([
-    db.delete(challengeSubmissions).where(
-      inArray(
-        challengeSubmissions.userActivityId,
-        db
-          .select({ id: userActivities.id })
-          .from(userActivities)
-          .where(
-            and(
-              eq(userActivities.profileId, profile.id),
-              eq(userActivities.activityId, activityId),
-              eq(userActivities.status, "completed"),
-            ),
-          ),
-      ),
-    ),
-    db
-      .insert(userActivities)
-      .values({ profileId: profile.id, activityId })
-      .onConflictDoUpdate({
-        target: [userActivities.profileId, userActivities.activityId],
-        set: { status: "todo", addedAt: sql`now()` },
-        setWhere: eq(userActivities.status, "completed"),
-      }),
-  ])
+  await db
+    .insert(userActivities)
+    .values({ profileId: profile.id, activityId })
+    .onConflictDoUpdate({
+      target: [userActivities.profileId, userActivities.activityId],
+      set: { status: "todo", addedAt: sql`now()`, submissions: {} },
+      setWhere: eq(userActivities.status, "completed"),
+    })
   return getProfileByAuthUserId(authUserId)
 }
 
@@ -150,33 +131,18 @@ export async function startActivity(
     .limit(1)
   if (!profile) return null
 
-  await db.batch([
-    db.delete(challengeSubmissions).where(
-      inArray(
-        challengeSubmissions.userActivityId,
-        db
-          .select({ id: userActivities.id })
-          .from(userActivities)
-          .where(
-            and(
-              eq(userActivities.profileId, profile.id),
-              eq(userActivities.activityId, activityId),
-              eq(userActivities.status, "completed"),
-            ),
-          ),
-      ),
-    ),
-    db
-      .insert(userActivities)
-      .values({ profileId: profile.id, activityId, status: "in_progress", startedAt: new Date() })
-      .onConflictDoUpdate({
-        target: [userActivities.profileId, userActivities.activityId],
-        set: {
-          status: "in_progress",
-          startedAt: sql`case when ${userActivities.status} = 'in_progress' then ${userActivities.startedAt} else now() end`,
-        },
-      }),
-  ])
+  await db
+    .insert(userActivities)
+    .values({ profileId: profile.id, activityId, status: "in_progress", startedAt: new Date() })
+    .onConflictDoUpdate({
+      target: [userActivities.profileId, userActivities.activityId],
+      set: {
+        status: "in_progress",
+        startedAt: sql`case when ${userActivities.status} = 'in_progress' then ${userActivities.startedAt} else now() end`,
+        // A completed activity started again begins with no answers.
+        submissions: sql`case when ${userActivities.status} = 'completed' then '{}'::jsonb else ${userActivities.submissions} end`,
+      },
+    })
   return getProfileByAuthUserId(authUserId)
 }
 
@@ -191,18 +157,7 @@ export async function resetActivity(
       db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
     ),
   )
-  // Submissions go first because the update below takes the row out of in_progress.
-  await db.batch([
-    db
-      .delete(challengeSubmissions)
-      .where(
-        inArray(
-          challengeSubmissions.userActivityId,
-          db.select({ id: userActivities.id }).from(userActivities).where(ownedInProgress),
-        ),
-      ),
-    db.update(userActivities).set({ status: "todo", startedAt: null }).where(ownedInProgress),
-  ])
+  await db.update(userActivities).set({ status: "todo", startedAt: null, submissions: {} }).where(ownedInProgress)
   return getProfileByAuthUserId(authUserId)
 }
 
@@ -223,34 +178,34 @@ export async function getActivityProgress(
   if (!profile) return null
 
   const [row] = await db
-    .select({ id: userActivities.id, status: userActivities.status })
+    .select({ id: userActivities.id, status: userActivities.status, submissions: userActivities.submissions })
     .from(userActivities)
     .where(and(eq(userActivities.profileId, profile.id), eq(userActivities.activityId, activityId)))
     .limit(1)
   if (!row) return { userActivityId: null, status: null, submissions: [] }
 
-  const submissions = await db
-    .select({
-      challengeKey: challengeSubmissions.challengeKey,
-      answers: challengeSubmissions.answers,
-      completedAt: challengeSubmissions.completedAt,
-    })
-    .from(challengeSubmissions)
-    .where(eq(challengeSubmissions.userActivityId, row.id))
-    .orderBy(challengeSubmissions.completedAt)
+  const submissions = Object.entries(row.submissions)
+    .map(([challengeKey, { answers, completedAt }]) => ({ challengeKey, answers, completedAt: new Date(completedAt) }))
+    .sort((a, b) => a.completedAt.getTime() - b.completedAt.getTime())
   return { userActivityId: row.id, status: row.status, submissions }
 }
 
 export async function saveChallengeSubmission(
   userActivityId: string, challengeKey: string, answers: ChallengeAnswers
 ): Promise<void> {
+  // Saving a challenge again keeps the time it was first completed.
   await db
-    .insert(challengeSubmissions)
-    .values({ userActivityId, challengeKey, answers })
-    .onConflictDoUpdate({
-      target: [challengeSubmissions.userActivityId, challengeSubmissions.challengeKey],
-      set: { answers, updatedAt: sql`now()` },
+    .update(userActivities)
+    .set({
+      submissions: sql`${userActivities.submissions} || jsonb_build_object(
+        ${challengeKey}::text,
+        jsonb_build_object(
+          'answers', ${JSON.stringify(answers)}::jsonb,
+          'completedAt', coalesce(${userActivities.submissions} -> ${challengeKey}::text -> 'completedAt', to_jsonb(now()))
+        )
+      )`,
     })
+    .where(eq(userActivities.id, userActivityId))
 }
 
 export async function completeActivity(userActivityId: string): Promise<void> {

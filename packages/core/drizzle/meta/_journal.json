@@ -57,6 +57,13 @@
       "when": 1796596675840,
       "tag": "0007_one_user_activity_per_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796601857563,
+      "tag": "0008_user_activities_submissions",
+      "breakpoints": true
     }
   ]
 }
