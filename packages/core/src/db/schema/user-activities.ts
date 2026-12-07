@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm"
 import { pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core"
 
 import { profiles } from "./profiles.js"
@@ -16,10 +15,5 @@ export const userActivities = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
   },
-  (table) => [
-    // Completed rows are history, so only one open row per activity is allowed.
-    uniqueIndex("user_activities_open_activity_idx")
-      .on(table.profileId, table.activityId)
-      .where(sql`${table.status} <> 'completed'`),
-  ],
+  (table) => [uniqueIndex("user_activities_activity_idx").on(table.profileId, table.activityId)],
 )

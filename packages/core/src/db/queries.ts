@@ -1,4 +1,4 @@
-import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm"
+import { and, eq, getTableColumns, inArray, isNotNull, isNull, sql } from "drizzle-orm"
 
 import { bfasScoresSchema } from "./validation.js"
 import { db } from "./client.js"
@@ -38,22 +38,10 @@ const profileColumns = {
     from user_activities ua
     where ua.profile_id = "profiles"."id" and ua.status = 'in_progress'
   ), array[]::text[])`,
-  // An activity can be completed more than once, so each appears once, most recently completed first.
-  // Activities that have been started again (or are back on the to-do list) are left out.
   completedList: sql<string[]>`coalesce((
-    select array_agg(c.activity_id order by c.last_completed_at desc)
-    from (
-      select ua.activity_id, max(ua.completed_at) as last_completed_at
-      from user_activities ua
-      where ua.profile_id = "profiles"."id" and ua.status = 'completed'
-        and not exists (
-          select 1 from user_activities open_ua
-          where open_ua.profile_id = ua.profile_id
-            and open_ua.activity_id = ua.activity_id
-            and open_ua.status <> 'completed'
-        )
-      group by ua.activity_id
-    ) c
+    select array_agg(ua.activity_id order by ua.completed_at desc, ua.id)
+    from user_activities ua
+    where ua.profile_id = "profiles"."id" and ua.status = 'completed'
   ), array[]::text[])`,
 }
 
@@ -104,29 +92,51 @@ export async function addToTodoList(
     .limit(1)
   if (!profile) return null
 
-  await db
-    .insert(userActivities)
-    .values({ profileId: profile.id, activityId })
-    .onConflictDoNothing({
-      target: [userActivities.profileId, userActivities.activityId],
-      where: sql`${userActivities.status} <> 'completed'`,
-    })
+  // The previous run's answers are cleared when a completed activity is added or started again.
+  await db.batch([
+    db.delete(challengeSubmissions).where(
+      inArray(
+        challengeSubmissions.userActivityId,
+        db
+          .select({ id: userActivities.id })
+          .from(userActivities)
+          .where(
+            and(
+              eq(userActivities.profileId, profile.id),
+              eq(userActivities.activityId, activityId),
+              eq(userActivities.status, "completed"),
+            ),
+          ),
+      ),
+    ),
+    db
+      .insert(userActivities)
+      .values({ profileId: profile.id, activityId })
+      .onConflictDoUpdate({
+        target: [userActivities.profileId, userActivities.activityId],
+        set: { status: "todo", addedAt: sql`now()` },
+        setWhere: eq(userActivities.status, "completed"),
+      }),
+  ])
   return getProfileByAuthUserId(authUserId)
 }
 
 export async function removeFromTodoList(
   authUserId: string, activityId: string
 ): Promise<Profile | null> {
-  await db.delete(userActivities).where(
-    and(
-      eq(userActivities.activityId, activityId),
-      eq(userActivities.status, "todo"),
-      inArray(
-        userActivities.profileId,
-        db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
-      ),
+  const ownedTodo = and(
+    eq(userActivities.activityId, activityId),
+    eq(userActivities.status, "todo"),
+    inArray(
+      userActivities.profileId,
+      db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
     ),
   )
+  // A row that was completed before goes back to completed rather than losing that record.
+  await db.batch([
+    db.update(userActivities).set({ status: "completed" }).where(and(ownedTodo, isNotNull(userActivities.completedAt))),
+    db.delete(userActivities).where(and(ownedTodo, isNull(userActivities.completedAt))),
+  ])
   return getProfileByAuthUserId(authUserId)
 }
 
@@ -140,14 +150,33 @@ export async function startActivity(
     .limit(1)
   if (!profile) return null
 
-  await db
-    .insert(userActivities)
-    .values({ profileId: profile.id, activityId, status: "in_progress", startedAt: new Date() })
-    .onConflictDoUpdate({
-      target: [userActivities.profileId, userActivities.activityId],
-      targetWhere: sql`${userActivities.status} <> 'completed'`,
-      set: { status: "in_progress", startedAt: sql`coalesce(${userActivities.startedAt}, now())` },
-    })
+  await db.batch([
+    db.delete(challengeSubmissions).where(
+      inArray(
+        challengeSubmissions.userActivityId,
+        db
+          .select({ id: userActivities.id })
+          .from(userActivities)
+          .where(
+            and(
+              eq(userActivities.profileId, profile.id),
+              eq(userActivities.activityId, activityId),
+              eq(userActivities.status, "completed"),
+            ),
+          ),
+      ),
+    ),
+    db
+      .insert(userActivities)
+      .values({ profileId: profile.id, activityId, status: "in_progress", startedAt: new Date() })
+      .onConflictDoUpdate({
+        target: [userActivities.profileId, userActivities.activityId],
+        set: {
+          status: "in_progress",
+          startedAt: sql`case when ${userActivities.status} = 'in_progress' then ${userActivities.startedAt} else now() end`,
+        },
+      }),
+  ])
   return getProfileByAuthUserId(authUserId)
 }
 
@@ -193,12 +222,10 @@ export async function getActivityProgress(
     .limit(1)
   if (!profile) return null
 
-  // The open row if there is one, otherwise the most recently completed run.
   const [row] = await db
     .select({ id: userActivities.id, status: userActivities.status })
     .from(userActivities)
     .where(and(eq(userActivities.profileId, profile.id), eq(userActivities.activityId, activityId)))
-    .orderBy(sql`${userActivities.status} = 'completed'`, desc(userActivities.completedAt))
     .limit(1)
   if (!row) return { userActivityId: null, status: null, submissions: [] }
 
