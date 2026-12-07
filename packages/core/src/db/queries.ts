@@ -3,6 +3,7 @@ import { and, eq, getTableColumns, inArray, isNotNull, isNull, sql } from "drizz
 import { bfasScoresSchema } from "./validation.js"
 import { db } from "./client.js"
 import {
+  activityCompletions,
   type ChallengeAnswers,
   type NewProfile,
   type Profile,
@@ -209,8 +210,20 @@ export async function saveChallengeSubmission(
 }
 
 export async function completeActivity(userActivityId: string): Promise<void> {
-  await db
-    .update(userActivities)
-    .set({ status: "completed", completedAt: new Date() })
-    .where(and(eq(userActivities.id, userActivityId), eq(userActivities.status, "in_progress")))
+  const inProgressRow = and(eq(userActivities.id, userActivityId), eq(userActivities.status, "in_progress"))
+  // The completion is recorded first because the update below takes the row out of in_progress.
+  await db.batch([
+    db.insert(activityCompletions).select(
+      db
+        .select({
+          id: sql`gen_random_uuid()`.as("id"),
+          userActivityId: userActivities.id,
+          completedAt: sql`now()`.as("completed_at"),
+          submissions: userActivities.submissions,
+        })
+        .from(userActivities)
+        .where(inProgressRow),
+    ),
+    db.update(userActivities).set({ status: "completed", completedAt: sql`now()` }).where(inProgressRow),
+  ])
 }
