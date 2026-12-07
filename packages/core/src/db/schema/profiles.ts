@@ -39,16 +39,16 @@ export const profiles = pgTable("profiles", {
     .array()
     .notNull()
     .default(sql`ARRAY[]::text[]`),
-  todoList: text("todo_list")
-    .array()
-    .notNull()
-    .default(sql`ARRAY[]::text[]`),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
 })
 
-export type Profile = typeof profiles.$inferSelect & { inProgressList: string[]; completedList: string[] }
+export type Profile = typeof profiles.$inferSelect & {
+  todoList: string[]
+  inProgressList: string[]
+  completedList: string[]
+}
 export type NewProfile = typeof profiles.$inferInsert
 export type UpdateProfile = Partial<Pick<
   NewProfile,

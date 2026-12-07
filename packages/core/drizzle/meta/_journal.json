@@ -78,6 +78,13 @@
       "when": 1796604759560,
       "tag": "0010_drop_challenge_submissions",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796604984432,
+      "tag": "0011_drop_profiles_todo_list",
+      "breakpoints": true
     }
   ]
 }

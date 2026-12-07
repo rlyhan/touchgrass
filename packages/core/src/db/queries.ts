@@ -23,9 +23,9 @@ function parsePersonality(profile: Profile): Profile {
   return { ...profile, personality: bfasScoresSchema.parse(profile.personality) }
 }
 
-// The to-do list lives in user_activities; profiles.todo_list is no longer read or written.
-// Written as plain SQL because Drizzle leaves column names unqualified in single-table
-// queries, which would make "id" resolve to user_activities.id inside the subquery.
+// The activity lists are read from user_activities. Written as plain SQL because Drizzle
+// leaves column names unqualified in single-table queries, which would make "id" resolve
+// to user_activities.id inside the subquery.
 const profileColumns = {
   ...getTableColumns(profiles),
   todoList: sql<string[]>`coalesce((
