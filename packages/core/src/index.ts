@@ -6,6 +6,7 @@ import { getSessionUserId } from "./auth/session.js"
 import {
   addToTodoList,
   completeActivity,
+  getActivityCompletions,
   getActivityProgress,
   getProfileByAuthUserId,
   insertProfile,
@@ -41,6 +42,7 @@ const app = createApp({
   getActivityProgress,
   saveChallengeSubmission,
   completeActivity,
+  getActivityCompletions,
   getSessionUserId,
   loadActivities,
   getActivityBySlug,

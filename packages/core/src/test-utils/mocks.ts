@@ -22,6 +22,7 @@ export const defaultDataDeps: DataDeps = {
   getActivityProgress: async () => null,
   saveChallengeSubmission: async () => {},
   completeActivity: async () => {},
+  getActivityCompletions: async () => null,
   loadActivities: async () => [],
   getActivityBySlug: async () => null,
   getActivitiesByIds: async () => [],

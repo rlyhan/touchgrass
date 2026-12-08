@@ -28,6 +28,10 @@ import {
   getRecommendationsHandler,
 } from "./routes/recommendations/route.js"
 import {
+  type GetCompletionsDeps,
+  getCompletionsHandler,
+} from "./routes/completions/route.js"
+import {
   type GetPatternWeightsDeps,
   getPatternWeightsHandler,
 } from "./routes/pattern-weights/route.js"
@@ -68,7 +72,8 @@ export type AppDeps = AuthDeps &
   StartActivityDeps &
   ResetActivityDeps &
   GetProgressDeps &
-  SubmitChallengeDeps
+  SubmitChallengeDeps &
+  GetCompletionsDeps
 
 export type AppOptions = {
   disableRateLimits?: boolean
@@ -102,6 +107,7 @@ export function createApp(deps: AppDeps, options: AppOptions = {}): Express {
   app.post(["/profile", "/profiles"], ...maybeLimit(profileLimiter), createProfileHandler(deps))
   app.get("/profile", ...maybeLimit(readLimiter), getProfileHandler(deps))
   app.patch("/profile", ...maybeLimit(profileLimiter), updateProfileHandler(deps))
+  app.get("/profile/completions", ...maybeLimit(readLimiter), getCompletionsHandler(deps))
   app.get("/profile/to-do", ...maybeLimit(readLimiter), getTodoHandler(deps))
   app.put("/profile/to-do/:activityId", ...maybeLimit(todoLimiter), addTodoHandler(deps))
   app.delete("/profile/to-do/:activityId", ...maybeLimit(todoLimiter), removeTodoHandler(deps))

@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, inArray, isNotNull, isNull, sql } from "drizzle-orm"
+import { and, desc, eq, getTableColumns, inArray, isNotNull, isNull, sql } from "drizzle-orm"
 
 import { bfasScoresSchema } from "./validation.js"
 import { db } from "./client.js"
@@ -226,4 +226,22 @@ export async function completeActivity(userActivityId: string): Promise<void> {
     ),
     db.update(userActivities).set({ status: "completed", completedAt: sql`now()` }).where(inProgressRow),
   ])
+}
+
+export type ActivityCompletion = { activityId: string; completedAt: Date }
+
+export async function getActivityCompletions(authUserId: string): Promise<ActivityCompletion[] | null> {
+  const [profile] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(eq(profiles.authUserId, authUserId))
+    .limit(1)
+  if (!profile) return null
+
+  return db
+    .select({ activityId: userActivities.activityId, completedAt: activityCompletions.completedAt })
+    .from(activityCompletions)
+    .innerJoin(userActivities, eq(activityCompletions.userActivityId, userActivities.id))
+    .where(eq(userActivities.profileId, profile.id))
+    .orderBy(desc(activityCompletions.completedAt))
 }
