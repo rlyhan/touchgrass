@@ -55,6 +55,20 @@ test("POST /profile returns 201 with the created profile on a valid payload", as
   assert.equal(calledWith?.authUserId, AUTH_USER_ID)
 })
 
+test("POST /profile stores null height and build when they are omitted", async () => {
+  const { heightCm: _heightCm, ...withoutHeight } = validPayload
+  const res = await fetch(`${api.baseUrl}/profile`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...withoutHeight, build: null }),
+  })
+
+  assert.equal(res.status, 201)
+  const calledWith = insertProfile.mock.calls.at(-1)?.arguments[0]
+  assert.equal(calledWith?.heightCm, null)
+  assert.equal(calledWith?.build, null)
+})
+
 test("POST /profile returns 401 when there is no session", async () => {
   getSessionUserId.mock.mockImplementation(async () => null)
 

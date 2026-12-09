@@ -25,7 +25,7 @@ export const profiles = pgTable("profiles", {
     .references(() => user.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   birthdate: date("birthdate").notNull(),
-  heightCm: integer("height_cm").notNull(),
+  heightCm: integer("height_cm"),
   gender: text("gender"),
   build: text("build"),
   location: text("location").notNull(),

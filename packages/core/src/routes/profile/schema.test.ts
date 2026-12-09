@@ -33,6 +33,15 @@ test("accepts nullable enum fields when null", () => {
   assert.equal(result.success, true)
 })
 
+test("accepts heightCm when null or omitted", () => {
+  const { heightCm: _heightCm, ...withoutHeight } = validPayload
+  assert.equal(onboardingFormSchema.safeParse(withoutHeight).success, true)
+  assert.equal(
+    onboardingFormSchema.safeParse({ ...validPayload, heightCm: null }).success,
+    true,
+  )
+})
+
 test("rejects empty name", () => {
   const result = onboardingFormSchema.safeParse({ ...validPayload, name: "" })
   assert.equal(result.success, false)

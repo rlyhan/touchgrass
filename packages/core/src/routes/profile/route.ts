@@ -48,7 +48,7 @@ export function createProfileHandler({
       authUserId,
       name: payload.name,
       birthdate: payload.birthdate,
-      heightCm: Number(payload.heightCm),
+      heightCm: payload.heightCm ? Number(payload.heightCm) : null,
       gender: payload.gender,
       build: payload.build,
       location: payload.location,

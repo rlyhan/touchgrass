@@ -22,7 +22,7 @@ const heightCm = z
 export const onboardingFormSchema = z.object({
   name: z.string().min(1),
   birthdate: isoDate,
-  heightCm,
+  heightCm: heightCm.nullable().optional(),
   gender: z.enum(GENDERS).nullable(),
   build: z.enum(BUILDS).nullable(),
   location: z.string().min(1),
