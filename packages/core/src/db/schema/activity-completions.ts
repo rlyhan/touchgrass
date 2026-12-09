@@ -1,6 +1,10 @@
 import { index, jsonb, pgTable, timestamp, uuid } from "drizzle-orm/pg-core"
 
-import { type ChallengeSubmissions, userActivities } from "./user-activities.js"
+import { userActivities } from "./user-activities.js"
+
+export type CompletionAnswer = { challengeKey: string; inputKey: string; label: string; value: string | boolean }
+
+export type CompletionSnapshot = CompletionAnswer[]
 
 export const activityCompletions = pgTable(
   "activity_completions",
@@ -10,7 +14,7 @@ export const activityCompletions = pgTable(
       .notNull()
       .references(() => userActivities.id, { onDelete: "cascade" }),
     completedAt: timestamp("completed_at", { withTimezone: true }).notNull().defaultNow(),
-    submissions: jsonb("submissions").$type<ChallengeSubmissions>().notNull(),
+    submissions: jsonb("submissions").$type<CompletionSnapshot>().notNull(),
   },
   (table) => [index("activity_completions_user_activity_idx").on(table.userActivityId)],
 )

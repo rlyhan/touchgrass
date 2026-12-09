@@ -53,12 +53,8 @@ const mocks = createMocks({
 const { getActivityCompletions, getSessionUserId } = mocks
 const api = setupTestApp(mocks)
 
-function completion(activityId: string, completedAt: string, submissions: ActivityCompletion["submissions"] = {}) {
+function completion(activityId: string, completedAt: string, submissions: ActivityCompletion["submissions"] = []) {
   return { activityId, completedAt: new Date(completedAt), submissions }
-}
-
-function submission(answers: Record<string, string | boolean>) {
-  return { answers, completedAt: "2026-12-01T00:00:00.000Z" }
 }
 
 type CompletionsBody = {
@@ -104,15 +100,14 @@ test("GET /profile/completions drops activities that are no longer in the catalo
   assert.deepEqual(body.activities.map(({ id }) => id), [screenplay.id])
 })
 
-test("GET /profile/completions lists each input's label and answer in the activity's order", async () => {
+test("GET /profile/completions lists each saved text answer with its label", async () => {
   getActivityCompletions.mock.mockImplementation(async () => [
-    completion(screenplay.id, "2026-12-03T00:00:00Z", {
-      share: submission({ link: "https://example.com/script", notes: "" }),
-      read: submission({ done: true }),
-      outline: submission({}),
-      idea: submission({ logline: "A house that remembers" }),
-      removed: submission({ answer: "From a challenge no longer in Sanity" }),
-    }),
+    completion(screenplay.id, "2026-12-03T00:00:00Z", [
+      { challengeKey: "idea", inputKey: "logline", label: "What's the logline?", value: "A house that remembers" },
+      { challengeKey: "read", inputKey: "done", label: "Did you read it aloud?", value: true },
+      { challengeKey: "share", inputKey: "link", label: "Link to your script", value: "https://example.com/script" },
+      { challengeKey: "share", inputKey: "notes", label: "Anything to add?", value: "" },
+    ]),
   ])
 
   const res = await fetch(`${api.baseUrl}/profile/completions`)

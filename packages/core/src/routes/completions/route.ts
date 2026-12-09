@@ -11,15 +11,10 @@ export type GetCompletionsDeps = SessionDeps & {
 }
 
 // Only text answers are shown: confirm checkboxes and blank optional answers are left out.
-function completionBody(activity: Activity, { completedAt, submissions }: ActivityCompletion) {
-  const answers = (activity.challenges ?? []).flatMap((challenge) => {
-    const submission = submissions[challenge.key]
-    if (!submission) return []
-    return challenge.inputs.flatMap(({ key, label }) => {
-      const answer = submission.answers[key]
-      return typeof answer === "string" && answer !== "" ? [{ label, value: answer }] : []
-    })
-  })
+function completionBody({ completedAt, submissions }: ActivityCompletion) {
+  const answers = submissions.flatMap(({ label, value }) =>
+    typeof value === "string" && value !== "" ? [{ label, value }] : [],
+  )
   return { completedAt, answers }
 }
 
@@ -44,7 +39,7 @@ export function getCompletionsHandler({ getActivityCompletions, getActivitiesByI
         id,
         title: activity.title,
         count: activityCompletions.length,
-        completions: activityCompletions.map((completion) => completionBody(activity, completion)),
+        completions: activityCompletions.map((completion) => completionBody(completion)),
       }]
     })
     res.status(200).json({ activities })

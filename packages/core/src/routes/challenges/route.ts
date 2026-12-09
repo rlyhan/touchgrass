@@ -4,7 +4,7 @@ import type { Activity } from "@touchgrass/types"
 
 import { requireUser, type SessionDeps } from "../../auth/require-user.js"
 import type { ActivityProgress } from "../../db/queries.js"
-import type { ChallengeAnswers } from "../../db/schema/index.js"
+import type { ChallengeAnswers, CompletionSnapshot } from "../../db/schema/index.js"
 import { activityIdSchema } from "../to-do/schema.js"
 import { challengeKeySchema, challengeSubmissionSchema } from "./schema.js"
 
@@ -12,6 +12,15 @@ type GetActivityProgress = (authUserId: string, activityId: string) => Promise<A
 
 function progressBody({ status, submissions }: ActivityProgress) {
   return { status, submissions }
+}
+
+export function completionSnapshot(challenges: NonNullable<Activity["challenges"]>, answersByKey: Map<string, ChallengeAnswers>): CompletionSnapshot {
+  return challenges.flatMap((challenge) =>
+    challenge.inputs.flatMap(({ key, label }) => {
+      const value = answersByKey.get(challenge.key)?.[key]
+      return value === undefined ? [] : [{ challengeKey: challenge.key, inputKey: key, label, value }]
+    }),
+  )
 }
 
 export type GetProgressDeps = SessionDeps & {
@@ -41,7 +50,7 @@ export type SubmitChallengeDeps = SessionDeps & {
   getActivitiesByIds: (ids: string[]) => Promise<Activity[]>
   getActivityProgress: GetActivityProgress
   saveChallengeSubmission: (userActivityId: string, challengeKey: string, answers: ChallengeAnswers) => Promise<void>
-  completeActivity: (userActivityId: string) => Promise<void>
+  completeActivity: (userActivityId: string, snapshot: CompletionSnapshot) => Promise<void>
 }
 
 export function submitChallengeHandler({
@@ -95,10 +104,13 @@ export function submitChallengeHandler({
       }
 
       const { userActivityId } = progress
-      await saveChallengeSubmission(userActivityId, parsedKey.data, parsedBody.data.answers as ChallengeAnswers)
+      const answers = parsedBody.data.answers as ChallengeAnswers
+      await saveChallengeSubmission(userActivityId, parsedKey.data, answers)
       completedKeys.add(parsedKey.data)
       if (challenges.every(({ key }) => completedKeys.has(key))) {
-        await completeActivity(userActivityId)
+        const answersByKey = new Map(progress.submissions.map((s) => [s.challengeKey, s.answers]))
+        answersByKey.set(parsedKey.data, answers)
+        await completeActivity(userActivityId, completionSnapshot(challenges, answersByKey))
       }
       const saved = await getActivityProgress(authUserId, parsedId.data)
       res.status(200).json(progressBody(saved ?? progress))

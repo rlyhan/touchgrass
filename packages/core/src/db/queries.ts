@@ -5,7 +5,7 @@ import { db } from "./client.js"
 import {
   activityCompletions,
   type ChallengeAnswers,
-  type ChallengeSubmissions,
+  type CompletionSnapshot,
   type NewProfile,
   type Profile,
   type UpdateProfile,
@@ -210,7 +210,7 @@ export async function saveChallengeSubmission(
     .where(eq(userActivities.id, userActivityId))
 }
 
-export async function completeActivity(userActivityId: string): Promise<void> {
+export async function completeActivity(userActivityId: string, snapshot: CompletionSnapshot): Promise<void> {
   const inProgressRow = and(eq(userActivities.id, userActivityId), eq(userActivities.status, "in_progress"))
   // The completion is recorded first because the update below takes the row out of in_progress.
   await db.batch([
@@ -220,7 +220,7 @@ export async function completeActivity(userActivityId: string): Promise<void> {
           id: sql`gen_random_uuid()`.as("id"),
           userActivityId: userActivities.id,
           completedAt: sql`now()`.as("completed_at"),
-          submissions: userActivities.submissions,
+          submissions: sql<CompletionSnapshot>`${JSON.stringify(snapshot)}::jsonb`.as("submissions"),
         })
         .from(userActivities)
         .where(inProgressRow),
@@ -229,7 +229,7 @@ export async function completeActivity(userActivityId: string): Promise<void> {
   ])
 }
 
-export type ActivityCompletion = { activityId: string; completedAt: Date; submissions: ChallengeSubmissions }
+export type ActivityCompletion = { activityId: string; completedAt: Date; submissions: CompletionSnapshot }
 
 export async function getActivityCompletions(authUserId: string): Promise<ActivityCompletion[] | null> {
   const [profile] = await db
