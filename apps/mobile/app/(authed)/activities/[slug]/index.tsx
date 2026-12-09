@@ -207,7 +207,11 @@ export default function ActivityDetailPage() {
           size="large"
           inTodoList={todoList.includes(activity.id)}
           inProgress={inProgressList.includes(activity.id)}
-          onTodoPress={completed ? undefined : () => toggleTodoListItem(activity.id)}
+          onTodoPress={
+            completed || (!started && completedList.includes(activity.id))
+              ? undefined
+              : () => toggleTodoListItem(activity.id)
+          }
         />
 
         <MatchReasons
