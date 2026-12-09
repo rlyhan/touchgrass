@@ -43,6 +43,8 @@ export default function ChallengePage() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [alreadyCompleted, setAlreadyCompleted] = useState(false)
+  const [progressStatus, setProgressStatus] = useState<"loading" | "ready" | "error">("loading")
+  const [progressAttempt, setProgressAttempt] = useState(0)
 
   function handleBack() {
     if (router.canGoBack()) router.back()
@@ -75,18 +77,29 @@ export default function ChallengePage() {
   useEffect(() => {
     if (!activityId || !challengeKey) return
     let cancelled = false
+    setProgressStatus("loading")
     fetchProgress(activityId)
       .then((progress) => {
+        if (cancelled) return
         const saved = progress.submissions.find((submission) => submission.challengeKey === challengeKey)
-        if (cancelled || !saved) return
-        setAlreadyCompleted(true)
-        setAnswers((current) => (Object.keys(current).length > 0 ? current : saved.answers))
+        if (saved) {
+          setAlreadyCompleted(true)
+          setAnswers((current) => (Object.keys(current).length > 0 ? current : saved.answers))
+        }
+        setProgressStatus("ready")
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (cancelled) return
+        if (err instanceof UnauthenticatedError) {
+          router.replace("/sign-in" as Href)
+          return
+        }
+        setProgressStatus("error")
+      })
     return () => {
       cancelled = true
     }
-  }, [activityId, challengeKey])
+  }, [activityId, challengeKey, progressAttempt])
 
   const challenges = activity?.challenges ?? []
   const challengeIndex = challenges.findIndex((challenge) => challenge.key === challengeKey)
@@ -185,11 +198,27 @@ export default function ChallengePage() {
           ) : null}
 
           <View className="mt-8">
+            {progressStatus === "error" ? (
+              <View className="mb-3 flex-row items-center justify-between">
+                <Text className="text-sm text-red-600">Couldn&apos;t load your saved progress.</Text>
+                <Pressable
+                  onPress={() => setProgressAttempt((attempt) => attempt + 1)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Retry loading progress"
+                >
+                  <Text className="text-sm font-semibold text-emerald-700">Retry</Text>
+                </Pressable>
+              </View>
+            ) : null}
             {saveError ? <Text className="mb-3 text-sm text-red-600">{saveError}</Text> : null}
             <PrimaryButton
               label={saving ? "Saving…" : alreadyCompleted ? "Save changes" : "Mark complete"}
               onPress={handleMarkComplete}
-              disabled={saving || !challenge.inputs.every((input) => isAnswered(input, answers[input.key]))}
+              disabled={
+                saving ||
+                progressStatus !== "ready" ||
+                !challenge.inputs.every((input) => isAnswered(input, answers[input.key]))
+              }
             />
           </View>
         </ScrollView>
