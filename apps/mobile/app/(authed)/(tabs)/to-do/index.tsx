@@ -10,7 +10,7 @@ import { PrimaryButton } from "@/components/ui/primary-button"
 import { UnauthenticatedError } from "@/lib/auth/errors"
 import { colors } from "@/lib/theme/colors"
 import { fetchTodoActivities, type ListedActivities } from "@/lib/to-do/api"
-import { useCompletedList, useInProgressList, useTodoList, useTodoListLoaded } from "@/lib/to-do/to-do-store"
+import { useCompletedList, useInProgressList, refreshTodoLists, useTodoList, useTodoListLoaded } from "@/lib/to-do/to-do-store"
 import { useAsyncData } from "@/lib/use-async-data"
 
 type ListView = "todo" | "in_progress" | "completed"
@@ -47,6 +47,7 @@ export default function TodoPage() {
         isFirstFocus.current = false
         return
       }
+      refreshTodoLists()
       reload()
     }, [reload]),
   )

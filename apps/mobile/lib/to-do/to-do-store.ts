@@ -76,6 +76,18 @@ function loadTodoListIfMissing() {
     })
 }
 
+export function refreshTodoLists(): void {
+  const generation = clearCount
+  fetchActivityLists()
+    .then((lists) => {
+      if (generation !== clearCount) return
+      inProgressList = lists.inProgressList
+      completedList = lists.completedList
+      setTodoList(lists.todoList)
+    })
+    .catch(() => {})
+}
+
 export async function toggleTodoListItem(activityId: string): Promise<void> {
   if (inProgressList.includes(activityId)) return
   const generation = clearCount
