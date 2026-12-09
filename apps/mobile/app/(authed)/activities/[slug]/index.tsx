@@ -63,6 +63,7 @@ export default function ActivityDetailPage() {
   const [confirming, setConfirming] = useState<"end" | "again" | null>(null)
   const [completedKeys, setCompletedKeys] = useState<string[]>([])
   const [completed, setCompleted] = useState(false)
+  const [progressStatus, setProgressStatus] = useState<"loading" | "ready" | "error">("loading")
   useLoadRecommendationsIfMissing()
 
   const cached = slug ? getCachedActivity(slug) : undefined
@@ -113,16 +114,22 @@ export default function ActivityDetailPage() {
     if (!activityId || !hasProgress) {
       setCompletedKeys([])
       setCompleted(false)
+      setProgressStatus("ready")
       return () => {}
     }
     let cancelled = false
+    setProgressStatus((prev) => (prev === "ready" ? prev : "loading"))
     fetchProgress(activityId)
       .then((progress) => {
         if (cancelled) return
         setCompletedKeys(progress.submissions.map((submission) => submission.challengeKey))
         setCompleted(progress.status === "completed")
+        setProgressStatus("ready")
       })
-      .catch(() => {})
+      .catch(() => {
+        if (cancelled) return
+        setProgressStatus((prev) => (prev === "ready" ? prev : "error"))
+      })
     return () => {
       cancelled = true
     }
@@ -262,10 +269,26 @@ export default function ActivityDetailPage() {
             completedKeys={completedKeys}
             completed={completed}
             onChallengePress={(challengeKey) => {
+              if (progressStatus !== "ready") return
+              if (!started && completedKeys.length > 0) {
+                setConfirming("again")
+                return
+              }
               startActivity(activity.id)
               router.push(`/activities/${activity.slug}/challenges/${challengeKey}` as Href)
             }}
           />
+        ) : null}
+
+        {progressStatus === "error" ? (
+          <Pressable
+            onPress={() => loadProgress()}
+            accessibilityRole="button"
+            accessibilityLabel="Retry loading progress"
+            className="mt-4 items-center"
+          >
+            <Text className="text-sm text-red-600">{"Couldn't load your progress. Tap to retry."}</Text>
+          </Pressable>
         ) : null}
 
         {completed && !started ? (
