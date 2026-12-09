@@ -15,6 +15,7 @@ export const userActivities = pgTable(
       .notNull()
       .references(() => profiles.id, { onDelete: "cascade" }),
     activityId: text("activity_id").notNull(),
+    attemptId: uuid("attempt_id").notNull().defaultRandom(),
     status: text("status").$type<"todo" | "in_progress" | "completed">().notNull().default("todo"),
     addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
     startedAt: timestamp("started_at", { withTimezone: true }),

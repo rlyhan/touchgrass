@@ -49,7 +49,7 @@ export function getProgressHandler({ getActivityProgress, getSessionUserId }: Ge
 export type SubmitChallengeDeps = SessionDeps & {
   getActivitiesByIds: (ids: string[]) => Promise<Activity[]>
   getActivityProgress: GetActivityProgress
-  saveChallengeSubmission: (userActivityId: string, challengeKey: string, answers: ChallengeAnswers) => Promise<void>
+  saveChallengeSubmission: (userActivityId: string, attemptId: string, challengeKey: string, answers: ChallengeAnswers) => Promise<boolean>
   completeActivity: (userActivityId: string, snapshot: CompletionSnapshot) => Promise<void>
 }
 
@@ -93,7 +93,7 @@ export function submitChallengeHandler({
         res.status(404).json({ error: "Profile not found" })
         return
       }
-      if (progress.status !== "in_progress" || !progress.userActivityId) {
+      if (progress.status !== "in_progress" || !progress.userActivityId || !progress.attemptId) {
         res.status(409).json({ error: "Start the activity before completing its challenges" })
         return
       }
@@ -103,17 +103,21 @@ export function submitChallengeHandler({
         return
       }
 
-      const { userActivityId } = progress
+      const { userActivityId, attemptId } = progress
       const answers = parsedBody.data.answers as ChallengeAnswers
-      await saveChallengeSubmission(userActivityId, parsedKey.data, answers)
+      const saved = await saveChallengeSubmission(userActivityId, attemptId, parsedKey.data, answers)
+      if (!saved) {
+        res.status(409).json({ error: "The activity was restarted; try again" })
+        return
+      }
       completedKeys.add(parsedKey.data)
       if (challenges.every(({ key }) => completedKeys.has(key))) {
         const answersByKey = new Map(progress.submissions.map((s) => [s.challengeKey, s.answers]))
         answersByKey.set(parsedKey.data, answers)
         await completeActivity(userActivityId, completionSnapshot(challenges, answersByKey))
       }
-      const saved = await getActivityProgress(authUserId, parsedId.data)
-      res.status(200).json(progressBody(saved ?? progress))
+      const latest = await getActivityProgress(authUserId, parsedId.data)
+      res.status(200).json(progressBody(latest ?? progress))
     },
   )
 }

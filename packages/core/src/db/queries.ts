@@ -141,6 +141,7 @@ export async function startActivity(
       set: {
         status: "in_progress",
         startedAt: sql`case when ${userActivities.status} = 'in_progress' then ${userActivities.startedAt} else now() end`,
+        attemptId: sql`case when ${userActivities.status} = 'in_progress' then ${userActivities.attemptId} else gen_random_uuid() end`,
         // A completed activity started again begins with no answers.
         submissions: sql`case when ${userActivities.status} = 'completed' then '{}'::jsonb else ${userActivities.submissions} end`,
       },
@@ -159,12 +160,13 @@ export async function resetActivity(
       db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
     ),
   )
-  await db.update(userActivities).set({ status: "todo", startedAt: null, submissions: {} }).where(ownedInProgress)
+  await db.update(userActivities).set({ status: "todo", startedAt: null, submissions: {}, attemptId: sql`gen_random_uuid()` }).where(ownedInProgress)
   return getProfileByAuthUserId(authUserId)
 }
 
 export type ActivityProgress = {
   userActivityId: string | null
+  attemptId: string | null
   status: "todo" | "in_progress" | "completed" | null
   submissions: { challengeKey: string; answers: ChallengeAnswers; completedAt: Date }[]
 }
@@ -180,23 +182,23 @@ export async function getActivityProgress(
   if (!profile) return null
 
   const [row] = await db
-    .select({ id: userActivities.id, status: userActivities.status, submissions: userActivities.submissions })
+    .select({ id: userActivities.id, attemptId: userActivities.attemptId, status: userActivities.status, submissions: userActivities.submissions })
     .from(userActivities)
     .where(and(eq(userActivities.profileId, profile.id), eq(userActivities.activityId, activityId)))
     .limit(1)
-  if (!row) return { userActivityId: null, status: null, submissions: [] }
+  if (!row) return { userActivityId: null, attemptId: null, status: null, submissions: [] }
 
   const submissions = Object.entries(row.submissions)
     .map(([challengeKey, { answers, completedAt }]) => ({ challengeKey, answers, completedAt: new Date(completedAt) }))
     .sort((a, b) => a.completedAt.getTime() - b.completedAt.getTime())
-  return { userActivityId: row.id, status: row.status, submissions }
+  return { userActivityId: row.id, attemptId: row.attemptId, status: row.status, submissions }
 }
 
 export async function saveChallengeSubmission(
-  userActivityId: string, challengeKey: string, answers: ChallengeAnswers
-): Promise<void> {
+  userActivityId: string, attemptId: string, challengeKey: string, answers: ChallengeAnswers
+): Promise<boolean> {
   // Saving a challenge again keeps the time it was first completed.
-  await db
+  const saved = await db
     .update(userActivities)
     .set({
       submissions: sql`${userActivities.submissions} || jsonb_build_object(
@@ -207,7 +209,13 @@ export async function saveChallengeSubmission(
         )
       )`,
     })
-    .where(eq(userActivities.id, userActivityId))
+    .where(and(
+      eq(userActivities.id, userActivityId),
+      eq(userActivities.attemptId, attemptId),
+      eq(userActivities.status, "in_progress"),
+    ))
+    .returning({ id: userActivities.id })
+  return saved.length > 0
 }
 
 export async function completeActivity(userActivityId: string, snapshot: CompletionSnapshot): Promise<void> {

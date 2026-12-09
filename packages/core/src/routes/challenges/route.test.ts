@@ -53,9 +53,12 @@ const cookbook: Activity = {
   ],
 }
 
+const ATTEMPT_ID = "22222222-2222-4222-8222-222222222222"
+
 function inProgress(completedKeys: string[]): ActivityProgress {
   return {
     userActivityId: USER_ACTIVITY_ID,
+    attemptId: ATTEMPT_ID,
     status: "in_progress",
     submissions: completedKeys.map((challengeKey) => ({
       challengeKey,
@@ -113,6 +116,7 @@ test("PUT a challenge saves cleaned answers and returns the updated progress", a
   assert.equal(res.status, 200)
   assert.deepEqual(saveChallengeSubmission.mock.calls[0]?.arguments, [
     USER_ACTIVITY_ID,
+    ATTEMPT_ID,
     "review",
     { changes: "Slower chorus" },
   ])
@@ -126,7 +130,7 @@ test("PUT a challenge accepts a link on an allowed host and leaves optional inpu
   const res = await submit("publish", { answers: { link: "https://on.soundcloud.com/abc" } })
 
   assert.equal(res.status, 200)
-  assert.deepEqual(saveChallengeSubmission.mock.calls[0]?.arguments[2], { link: "https://on.soundcloud.com/abc" })
+  assert.deepEqual(saveChallengeSubmission.mock.calls[0]?.arguments[3], { link: "https://on.soundcloud.com/abc" })
 })
 
 test("PUT the last challenge completes the activity", async () => {
@@ -189,8 +193,18 @@ test("PUT a challenge with a required file input is rejected until uploads exist
   assert.equal(res.status, 400)
 })
 
+test("PUT a challenge returns 409 when the activity was restarted before the save", async () => {
+  getActivityProgress.mock.mockImplementation(async () => inProgress(["hum"]))
+  saveChallengeSubmission.mock.mockImplementationOnce(async () => false)
+
+  const res = await submit("review", { answers: { changes: "Slower chorus" } })
+
+  assert.equal(res.status, 409)
+  assert.equal(completeActivity.mock.callCount(), 0)
+})
+
 test("PUT a challenge returns 409 when the activity hasn't been started", async () => {
-  getActivityProgress.mock.mockImplementation(async () => ({ userActivityId: null, status: null, submissions: [] }))
+  getActivityProgress.mock.mockImplementation(async () => ({ userActivityId: null, attemptId: null, status: null, submissions: [] }))
 
   const res = await submit("hum", { answers: { recorded: true } })
 

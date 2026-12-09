@@ -1,0 +1,1 @@
+ALTER TABLE "user_activities" ADD COLUMN "attempt_id" uuid DEFAULT gen_random_uuid() NOT NULL;
