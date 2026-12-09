@@ -75,6 +75,12 @@ export default function CompletedPage() {
               <GrassLogo />
             </View>
             <Text className="mb-6 mt-10 text-3xl font-bold tracking-tight text-gray-900">Completed</Text>
+            {status === "error" && (
+              <View className="mb-6">
+                <Text className="mb-3 text-base text-gray-900">Couldn&apos;t refresh your completed activities.</Text>
+                <PrimaryButton label="Try again" onPress={reload} />
+              </View>
+            )}
           </>
         }
         ListEmptyComponent={
