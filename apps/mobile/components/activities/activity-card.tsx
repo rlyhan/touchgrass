@@ -39,6 +39,7 @@ interface ActivityCardProps {
   size?: "default" | "large"
   matchLabel?: MatchLabel
   inTodoList?: boolean
+  inProgress?: boolean
   onTodoPress?: () => void
 }
 
@@ -51,6 +52,7 @@ export function ActivityCard({
   size = "default",
   matchLabel,
   inTodoList = false,
+  inProgress = false,
   onTodoPress,
 }: ActivityCardProps) {
   const TypeIcon = getActivityTypeIcon(type)
@@ -93,7 +95,11 @@ export function ActivityCard({
               </View>
             </View>
           ) : null}
-          {onTodoPress ? (
+          {inProgress ? (
+            <View testID="in-progress-pill" className="absolute right-3 top-3 rounded-2xl bg-white px-3 py-1">
+              <Text className="text-xs font-semibold text-emerald-800">In progress</Text>
+            </View>
+          ) : onTodoPress ? (
             <Pressable
               onPress={handleTodoPress}
               hitSlop={8}

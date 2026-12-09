@@ -8,6 +8,7 @@ import { MenuDrawer } from "@/components/navigation/menu-drawer"
 const TAB_ROUTES: Record<BottomNavTab, string> = {
   home: "recommendations/index",
   todo: "to-do/index",
+  completed: "completed/index",
   browse: "browse/index",
 }
 
@@ -34,6 +35,7 @@ export default function TabsLayout() {
     <Tabs tabBar={(props) => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
       <Tabs.Screen name={TAB_ROUTES.home} />
       <Tabs.Screen name={TAB_ROUTES.todo} />
+      <Tabs.Screen name={TAB_ROUTES.completed} />
       <Tabs.Screen name={TAB_ROUTES.browse} />
     </Tabs>
   )

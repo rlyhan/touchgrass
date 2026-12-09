@@ -108,3 +108,55 @@ test("readSanityConfigFromEnv returns the config when all vars are set", () => {
     process.env = original
   }
 })
+
+test("createFetchActivitiesFromSanity turns unset challenge fields into defaults", async () => {
+  const sanityDoc = {
+    id: "activity-with-challenges",
+    slug: "with-challenges",
+    title: "With Challenges",
+    challenges: [
+      {
+        key: "pick-films",
+        title: "Pick two films",
+        instructions: null,
+        inputs: [
+          { key: "film-1", label: "Film 1", kind: "short_text", required: null, maxLength: null, allowedHosts: null, accept: null },
+        ],
+      },
+      { key: "watch", title: "Watch them", instructions: null, inputs: null },
+    ],
+  }
+  const fakeClient = {
+    fetch: async <T,>(_query: string): Promise<T> => [sanityDoc] as T,
+  }
+
+  const [activity] = await createFetchActivitiesFromSanity(fakeClient)()
+
+  assert.deepEqual(activity?.challenges, [
+    {
+      key: "pick-films",
+      title: "Pick two films",
+      instructions: undefined,
+      inputs: [
+        { key: "film-1", label: "Film 1", kind: "short_text", required: true, maxLength: undefined, allowedHosts: undefined, accept: undefined },
+      ],
+    },
+    { key: "watch", title: "Watch them", instructions: undefined, inputs: [] },
+  ])
+})
+
+test("createFetchActivitiesFromSanity drops docs with an unknown challenge input kind", async () => {
+  const sanityDoc = {
+    id: "activity-bad-challenge",
+    slug: "bad-challenge",
+    title: "Bad Challenge",
+    challenges: [{ key: "c1", title: "Do it", inputs: [{ key: "i1", label: "Video", kind: "video" }] }],
+  }
+  const fakeClient = {
+    fetch: async <T,>(_query: string): Promise<T> => [sanityDoc] as T,
+  }
+
+  const result = await createFetchActivitiesFromSanity(fakeClient)()
+
+  assert.deepEqual(result, [])
+})

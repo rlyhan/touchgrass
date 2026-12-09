@@ -1,0 +1,1 @@
+ALTER TABLE "user_activities" ADD COLUMN "completed_at" timestamp with time zone;

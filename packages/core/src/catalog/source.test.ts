@@ -189,3 +189,55 @@ test("createActivitiesByIdGetter returns only the activities with the given IDs"
     [boxing.id, pedalboard.id].sort(),
   )
 })
+
+test("challenges from Sanity are merged onto a matching mock", async () => {
+  const target = RECOMMENDATIONS[0]
+  assert.ok(target, "expected at least one mock")
+  const override: SanityActivity = {
+    id: target.id,
+    slug: target.slug,
+    title: target.title,
+    challenges: [
+      { key: "plan", title: "Plan your signal chain", inputs: [{ key: "chain", label: "Pedal order", kind: "long_text", required: true }] },
+    ],
+  }
+
+  const result = await createActivityLoader(async () => [override])()
+
+  const matched = result.find((r) => r.slug === target.slug)
+  assert.ok(matched)
+  assert.deepEqual(matched.challenges, override.challenges)
+})
+
+test("Sanity-only activities with null challenges have no challenges", async () => {
+  const sanityOnly = {
+    id: "activity-sanity-only-no-challenges",
+    slug: "sanity-only-no-challenges",
+    title: "Sanity Only",
+    imageUrl: "https://cdn.sanity.io/images/example.jpg",
+    type: "Creative",
+    field: "Film",
+    estimated_time: "An afternoon",
+    challenges: null,
+  } as unknown as SanityActivity
+
+  const result = await createActivityLoader(async () => [sanityOnly])()
+
+  const matched = result.find((r) => r.slug === "sanity-only-no-challenges")
+  assert.ok(matched)
+  assert.equal(matched.challenges, undefined)
+})
+
+test("materials from Sanity are merged onto a matching mock, and null falls through", async () => {
+  const [withMaterials, withNull] = RECOMMENDATIONS
+  assert.ok(withMaterials && withNull, "expected at least two mocks")
+  const overrides = [
+    { id: withMaterials.id, slug: withMaterials.slug, title: withMaterials.title, materials: ["A pen"] },
+    { id: withNull.id, slug: withNull.slug, title: withNull.title, materials: null },
+  ] as unknown as SanityActivity[]
+
+  const result = await createActivityLoader(async () => overrides)()
+
+  assert.deepEqual(result.find((r) => r.slug === withMaterials.slug)?.materials, ["A pen"])
+  assert.deepEqual(result.find((r) => r.slug === withNull.slug)?.materials, withNull.materials)
+})

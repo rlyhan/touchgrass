@@ -12,8 +12,16 @@ import { ActivityIndicator } from "react-native"
 // jest.mock factories are hoisted above const declarations, so we must define
 // mock fns inline and reference them via the module after import.
 jest.mock("expo-router", () => ({
-  router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn() },
+  router: { back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(), push: jest.fn() },
   useLocalSearchParams: jest.fn(),
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect } = require("react")
+    useEffect(effect, [effect])
+  },
+}))
+
+jest.mock("@/lib/challenges/api", () => ({
+  fetchProgress: jest.fn(() => Promise.resolve({ status: null, submissions: [] })),
 }))
 
 // ── api ───────────────────────────────────────────────────────────────────────
@@ -40,7 +48,10 @@ jest.mock("@/lib/to-do/api", () => require("@/test-utils/mocks").todoApiMock)
 jest.mock("lucide-react-native", () => require("@/test-utils/mocks").lucideMock)
 
 // ── typed references to mocked modules ────────────────────────────────────────
+import * as ChallengesApi from "@/lib/challenges/api"
 import * as Api from "@/lib/recommendations/api"
+import * as TodoApi from "@/lib/to-do/api"
+import { clearTodoStore } from "@/lib/to-do/to-do-store"
 import { clearRecommendationStore, setInterests, setMatchLabels } from "@/lib/recommendations/recommendation-store"
 import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 import type { Activity } from "@touchgrass/types"
@@ -54,6 +65,8 @@ const ACTIVITY: Activity = {
   description: undefined,
   instructions: undefined,
   tips: undefined,
+  materials: undefined,
+  challenges: undefined,
 }
 const ACTIVITY_WITH_DESCRIPTION: Activity = {
   ...ACTIVITY,
@@ -92,8 +105,36 @@ const ACTIVITY_WITH_TIPS: Activity = {
   ],
 }
 
+const ACTIVITY_WITH_MATERIALS: Activity = {
+  ...ACTIVITY,
+  materials: ["A blank notebook", "A pen"],
+}
+
+const ACTIVITY_WITH_CHALLENGES: Activity = {
+  ...ACTIVITY,
+  challenges: [
+    {
+      key: "choose-films",
+      title: "Choose a director and two films",
+      instructions: "Pick films you haven't seen.",
+      inputs: [{ key: "choices", label: "Which director and films did you choose?", kind: "short_text", required: true }],
+    },
+    {
+      key: "record-humming",
+      title: "Record a minute of humming",
+      inputs: [],
+    },
+    {
+      key: "cook-recipe",
+      title: "Cook your recipe",
+      inputs: [{ key: "changes", label: "What would you change?", kind: "long_text", required: true }],
+    },
+  ],
+}
+
 const mockBack = jest.mocked(ExpoRouter.router.back)
 const mockReplace = jest.mocked(ExpoRouter.router.replace)
+const mockPush = jest.mocked(ExpoRouter.router.push)
 const mockCanGoBack = jest.mocked(ExpoRouter.router.canGoBack)
 const mockUseLocalSearchParams = jest.mocked(ExpoRouter.useLocalSearchParams)
 const mockGetCachedActivity = jest.mocked(Api.getCachedActivity)
@@ -101,6 +142,7 @@ const mockFetchActivityBySlug = jest.mocked(Api.fetchActivityBySlug)
 const mockFetchRecommendations = jest.mocked(Api.fetchRecommendations)
 
 import ActivityDetailPage from "@/app/(authed)/activities/[slug]"
+import { ActivityCard } from "@/components/activities/activity-card"
 
 // ── tests ─────────────────────────────────────────────────────────────────────
 describe("ActivityDetailPage", () => {
@@ -250,6 +292,230 @@ describe("ActivityDetailPage", () => {
       mockFetchActivityBySlug.mockResolvedValue(empty)
       render(<ActivityDetailPage />)
       expect(screen.queryByText("Instructions")).toBeNull()
+    })
+
+    it("lists the challenges as a checklist with only the first one enabled and described", () => {
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      expect(screen.getByText("Challenges")).toBeTruthy()
+      expect(screen.getByText("To complete this activity, complete the following challenges.")).toBeTruthy()
+      expect(screen.getByText("Choose a director and two films")).toBeTruthy()
+      expect(screen.getByText("Record a minute of humming")).toBeTruthy()
+      expect(screen.getByText("Cook your recipe")).toBeTruthy()
+      expect(screen.queryByText(/Asks for/)).toBeNull()
+      expect(screen.getByText("Pick films you haven't seen.")).toBeTruthy()
+      expect(screen.getAllByText("Tap to begin the challenge")).toHaveLength(1)
+      expect(screen.getByText("1")).toBeTruthy()
+      expect(screen.getByText("2")).toBeTruthy()
+      expect(screen.getByText("3")).toBeTruthy()
+      const items = screen.getAllByTestId("challenge-item")
+      expect(items.map((item) => item.props.className.includes("opacity-40"))).toEqual([false, true, true])
+    })
+
+    it("lists the materials as bullet points when present", () => {
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_MATERIALS)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_MATERIALS)
+      render(<ActivityDetailPage />)
+
+      expect(screen.getByText("Materials")).toBeTruthy()
+      expect(screen.getByText("A blank notebook")).toBeTruthy()
+      expect(screen.getByText("A pen")).toBeTruthy()
+      expect(screen.getAllByText("•")).toHaveLength(2)
+    })
+
+    it("hides the materials section when the activity has no materials", () => {
+      render(<ActivityDetailPage />)
+      expect(screen.queryByText("Materials")).toBeNull()
+    })
+
+    it("hides the materials section when materials is an empty array", () => {
+      const empty: Activity = { ...ACTIVITY, materials: [] }
+      mockGetCachedActivity.mockReturnValue(empty)
+      mockFetchActivityBySlug.mockResolvedValue(empty)
+      render(<ActivityDetailPage />)
+      expect(screen.queryByText("Materials")).toBeNull()
+    })
+
+    it("opens the first challenge's screen when it is pressed", () => {
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      fireEvent.press(screen.getByRole("button", { name: "Challenge 1: Choose a director and two films" }))
+
+      expect(mockPush).toHaveBeenCalledWith(`/activities/${ACTIVITY.slug}/challenges/choose-films`)
+      expect(TodoApi.startActivity).toHaveBeenCalledWith(ACTIVITY.id)
+      clearTodoStore()
+    })
+
+    it("doesn't open later challenges, which are disabled", () => {
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      const second = screen.getByRole("button", { name: "Challenge 2: Record a minute of humming" })
+      fireEvent.press(second)
+
+      expect(second.props.accessibilityState).toEqual({ disabled: true })
+      expect(mockPush).not.toHaveBeenCalled()
+    })
+
+    it("hides the challenges section when the activity has no challenges", () => {
+      render(<ActivityDetailPage />)
+      expect(screen.queryByText("Challenges")).toBeNull()
+    })
+
+    it("asks to continue the current challenge once the activity is started", async () => {
+      clearTodoStore()
+      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      expect(await screen.findByText("Tap to continue this challenge")).toBeTruthy()
+      expect(screen.queryByText("Tap to begin the challenge")).toBeNull()
+      clearTodoStore()
+    })
+
+    it("ticks completed challenges and unlocks the next one", async () => {
+      clearTodoStore()
+      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
+      jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({
+        status: "in_progress",
+        submissions: [{ challengeKey: "choose-films", answers: { choices: "Carpenter" }, completedAt: "2026-12-06T00:00:00Z" }],
+      })
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      const first = await screen.findByRole("button", { name: "Challenge 1: Choose a director and two films, completed" })
+      expect(ChallengesApi.fetchProgress).toHaveBeenCalledWith(ACTIVITY.id)
+      expect(first.props.accessibilityState).toEqual({ disabled: false })
+      expect(screen.getByTestId("check-icon")).toBeTruthy()
+      const second = screen.getByRole("button", { name: "Challenge 2: Record a minute of humming" })
+      expect(second.props.accessibilityState).toEqual({ disabled: false })
+      expect(screen.getByText("Tap to continue this challenge")).toBeTruthy()
+      const third = screen.getByRole("button", { name: "Challenge 3: Cook your recipe" })
+      expect(third.props.accessibilityState).toEqual({ disabled: true })
+
+      fireEvent.press(second)
+      expect(mockPush).toHaveBeenCalledWith(`/activities/${ACTIVITY.slug}/challenges/record-humming`)
+      clearTodoStore()
+    })
+
+    it("shows a completed activity with every challenge ticked and disabled", async () => {
+      clearTodoStore()
+      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [], completedList: [ACTIVITY.id] })
+      jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({
+        status: "completed",
+        submissions: ["choose-films", "record-humming", "cook-recipe"].map((challengeKey) => ({
+          challengeKey,
+          answers: {},
+          completedAt: "2026-12-06T00:00:00Z",
+        })),
+      })
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      expect(await screen.findByText("You've completed all the challenges for this activity.")).toBeTruthy()
+      const items = screen.getAllByTestId("challenge-item")
+      expect(items.map((item) => item.props.accessibilityState)).toEqual([
+        { disabled: true },
+        { disabled: true },
+        { disabled: true },
+      ])
+      expect(items.every((item) => item.props.className.includes("opacity-40"))).toBe(true)
+      expect(screen.UNSAFE_getByType(ActivityCard).props.onTodoPress).toBeUndefined()
+      expect(screen.getAllByTestId("check-icon")).toHaveLength(3)
+      expect(screen.queryByRole("button", { name: "End challenges" })).toBeNull()
+      clearTodoStore()
+    })
+
+    it("starts a fresh run when doing a completed activity again", async () => {
+      clearTodoStore()
+      jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [], completedList: [ACTIVITY.id] })
+      jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({ status: "in_progress", submissions: [] })
+      jest.mocked(ChallengesApi.fetchProgress).mockResolvedValueOnce({
+        status: "completed",
+        submissions: ["choose-films", "record-humming", "cook-recipe"].map((challengeKey) => ({
+          challengeKey,
+          answers: {},
+          completedAt: "2026-12-06T00:00:00Z",
+        })),
+      })
+      jest.mocked(TodoApi.startActivity).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id] })
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+
+      fireEvent.press(await screen.findByRole("button", { name: "Do this challenge again" }))
+      expect(screen.getByText("Do this challenge again?")).toBeTruthy()
+      await act(async () => {
+        fireEvent.press(screen.getByRole("button", { name: "Start again" }))
+      })
+
+      expect(TodoApi.startActivity).toHaveBeenCalledWith(ACTIVITY.id)
+      expect(screen.queryByText("You've completed all the challenges for this activity.")).toBeNull()
+      const first = screen.getByRole("button", { name: "Challenge 1: Choose a director and two films" })
+      expect(first.props.accessibilityState).toEqual({ disabled: false })
+      expect(screen.getByRole("button", { name: "End challenges" })).toBeTruthy()
+      clearTodoStore()
+    })
+
+    describe("End challenges", () => {
+      const mockFetchActivityLists = jest.mocked(TodoApi.fetchActivityLists)
+
+      beforeEach(() => {
+        clearTodoStore()
+      })
+
+      afterEach(() => {
+        clearTodoStore()
+      })
+
+      it("is hidden when the activity hasn't been started", async () => {
+        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [], completedList: [] })
+        render(<ActivityDetailPage />)
+        await waitFor(() => expect(mockFetchActivityLists).toHaveBeenCalled())
+
+        expect(screen.queryByRole("button", { name: "End challenges" })).toBeNull()
+      })
+
+      it("resets the activity once the warning is confirmed", async () => {
+        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
+        render(<ActivityDetailPage />)
+
+        fireEvent.press(await screen.findByRole("button", { name: "End challenges" }))
+        expect(screen.getByText(/resets all your progress/)).toBeTruthy()
+        await act(async () => {
+          fireEvent.press(screen.getAllByRole("button", { name: "End challenges" }).at(-1)!)
+        })
+
+        expect(TodoApi.resetActivity).toHaveBeenCalledWith(ACTIVITY.id)
+      })
+
+      it("leaves the activity in progress when the warning is cancelled", async () => {
+        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
+        render(<ActivityDetailPage />)
+
+        fireEvent.press(await screen.findByRole("button", { name: "End challenges" }))
+        fireEvent.press(screen.getByRole("button", { name: "Cancel" }))
+
+        expect(TodoApi.resetActivity).not.toHaveBeenCalled()
+        expect(screen.queryByText(/resets all your progress/)).toBeNull()
+        expect(screen.getByRole("button", { name: "End challenges" })).toBeTruthy()
+      })
+    })
+
+    it("hides the challenges section when challenges is an empty array", () => {
+      const empty: Activity = { ...ACTIVITY, challenges: [] }
+      mockGetCachedActivity.mockReturnValue(empty)
+      mockFetchActivityBySlug.mockResolvedValue(empty)
+      render(<ActivityDetailPage />)
+      expect(screen.queryByText("Challenges")).toBeNull()
     })
 
     it("renders each tip with the 'Tip:' prefix and a lightbulb icon when present", () => {

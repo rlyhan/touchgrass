@@ -1,8 +1,17 @@
-import { eq, sql } from "drizzle-orm"
+import { and, desc, eq, getTableColumns, inArray, isNotNull, isNull, sql } from "drizzle-orm"
 
 import { bfasScoresSchema } from "./validation.js"
 import { db } from "./client.js"
-import { type NewProfile, type Profile, type UpdateProfile, profiles } from "./schema/index.js"
+import {
+  activityCompletions,
+  type ChallengeAnswers,
+  type ChallengeSubmissions,
+  type NewProfile,
+  type Profile,
+  type UpdateProfile,
+  profiles,
+  userActivities,
+} from "./schema/index.js"
 
 export type ProfileLookupDeps = {
   getProfileByAuthUserId: (authUserId: string) => Promise<Profile | null>
@@ -15,12 +24,34 @@ function parsePersonality(profile: Profile): Profile {
   return { ...profile, personality: bfasScoresSchema.parse(profile.personality) }
 }
 
+// The activity lists are read from user_activities. Written as plain SQL because Drizzle
+// leaves column names unqualified in single-table queries, which would make "id" resolve
+// to user_activities.id inside the subquery.
+const profileColumns = {
+  ...getTableColumns(profiles),
+  todoList: sql<string[]>`coalesce((
+    select array_agg(ua.activity_id order by ua.added_at, ua.id)
+    from user_activities ua
+    where ua.profile_id = "profiles"."id" and ua.status = 'todo'
+  ), array[]::text[])`,
+  inProgressList: sql<string[]>`coalesce((
+    select array_agg(ua.activity_id order by ua.started_at, ua.id)
+    from user_activities ua
+    where ua.profile_id = "profiles"."id" and ua.status = 'in_progress'
+  ), array[]::text[])`,
+  completedList: sql<string[]>`coalesce((
+    select array_agg(ua.activity_id order by ua.completed_at desc, ua.id)
+    from user_activities ua
+    where ua.profile_id = "profiles"."id" and ua.status = 'completed'
+  ), array[]::text[])`,
+}
+
 export async function insertProfile(newProfile: NewProfile): Promise<Profile> {
   const personality = bfasScoresSchema.parse(newProfile.personality)
   const [created] = await db
     .insert(profiles)
     .values({ ...newProfile, personality })
-    .returning()
+    .returning(profileColumns)
   if (!created) {
     throw new Error("Insert returned no rows")
   }
@@ -31,7 +62,7 @@ export async function getProfileByAuthUserId(
   authUserId: string,
 ): Promise<Profile | null> {
   const [profile] = await db
-    .select()
+    .select(profileColumns)
     .from(profiles)
     .where(eq(profiles.authUserId, authUserId))
     .limit(1)
@@ -48,32 +79,174 @@ export async function updateProfileByAuthUserId(
       personality: updates.personality ? bfasScoresSchema.parse(updates.personality) : undefined
     })
     .where(eq(profiles.authUserId, authUserId))
-    .returning()
+    .returning(profileColumns)
   return updatedProfile ? parsePersonality(updatedProfile) : null
 }
 
 export async function addToTodoList(
   authUserId: string, activityId: string
 ): Promise<Profile | null> {
-  const [updatedProfile] = await db
-    .update(profiles)
-    .set({
-      todoList: sql`CASE WHEN ${activityId} = ANY(${profiles.todoList})
-        THEN ${profiles.todoList}
-        ELSE array_append(${profiles.todoList}, ${activityId}) END`,
-    })
+  const [profile] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
     .where(eq(profiles.authUserId, authUserId))
-    .returning()
-  return updatedProfile ? parsePersonality(updatedProfile) : null
+    .limit(1)
+  if (!profile) return null
+
+  await db
+    .insert(userActivities)
+    .values({ profileId: profile.id, activityId })
+    .onConflictDoUpdate({
+      target: [userActivities.profileId, userActivities.activityId],
+      set: { status: "todo", addedAt: sql`now()`, submissions: {} },
+      setWhere: eq(userActivities.status, "completed"),
+    })
+  return getProfileByAuthUserId(authUserId)
 }
 
 export async function removeFromTodoList(
   authUserId: string, activityId: string
 ): Promise<Profile | null> {
-  const [updatedProfile] = await db
-    .update(profiles)
-    .set({ todoList: sql`array_remove(${profiles.todoList}, ${activityId})` })
+  const ownedTodo = and(
+    eq(userActivities.activityId, activityId),
+    eq(userActivities.status, "todo"),
+    inArray(
+      userActivities.profileId,
+      db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
+    ),
+  )
+  // A row that was completed before goes back to completed rather than losing that record.
+  await db.batch([
+    db.update(userActivities).set({ status: "completed" }).where(and(ownedTodo, isNotNull(userActivities.completedAt))),
+    db.delete(userActivities).where(and(ownedTodo, isNull(userActivities.completedAt))),
+  ])
+  return getProfileByAuthUserId(authUserId)
+}
+
+export async function startActivity(
+  authUserId: string, activityId: string
+): Promise<Profile | null> {
+  const [profile] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
     .where(eq(profiles.authUserId, authUserId))
-    .returning()
-  return updatedProfile ? parsePersonality(updatedProfile) : null
+    .limit(1)
+  if (!profile) return null
+
+  await db
+    .insert(userActivities)
+    .values({ profileId: profile.id, activityId, status: "in_progress", startedAt: new Date() })
+    .onConflictDoUpdate({
+      target: [userActivities.profileId, userActivities.activityId],
+      set: {
+        status: "in_progress",
+        startedAt: sql`case when ${userActivities.status} = 'in_progress' then ${userActivities.startedAt} else now() end`,
+        // A completed activity started again begins with no answers.
+        submissions: sql`case when ${userActivities.status} = 'completed' then '{}'::jsonb else ${userActivities.submissions} end`,
+      },
+    })
+  return getProfileByAuthUserId(authUserId)
+}
+
+export async function resetActivity(
+  authUserId: string, activityId: string
+): Promise<Profile | null> {
+  const ownedInProgress = and(
+    eq(userActivities.activityId, activityId),
+    eq(userActivities.status, "in_progress"),
+    inArray(
+      userActivities.profileId,
+      db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
+    ),
+  )
+  await db.update(userActivities).set({ status: "todo", startedAt: null, submissions: {} }).where(ownedInProgress)
+  return getProfileByAuthUserId(authUserId)
+}
+
+export type ActivityProgress = {
+  userActivityId: string | null
+  status: "todo" | "in_progress" | "completed" | null
+  submissions: { challengeKey: string; answers: ChallengeAnswers; completedAt: Date }[]
+}
+
+export async function getActivityProgress(
+  authUserId: string, activityId: string
+): Promise<ActivityProgress | null> {
+  const [profile] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(eq(profiles.authUserId, authUserId))
+    .limit(1)
+  if (!profile) return null
+
+  const [row] = await db
+    .select({ id: userActivities.id, status: userActivities.status, submissions: userActivities.submissions })
+    .from(userActivities)
+    .where(and(eq(userActivities.profileId, profile.id), eq(userActivities.activityId, activityId)))
+    .limit(1)
+  if (!row) return { userActivityId: null, status: null, submissions: [] }
+
+  const submissions = Object.entries(row.submissions)
+    .map(([challengeKey, { answers, completedAt }]) => ({ challengeKey, answers, completedAt: new Date(completedAt) }))
+    .sort((a, b) => a.completedAt.getTime() - b.completedAt.getTime())
+  return { userActivityId: row.id, status: row.status, submissions }
+}
+
+export async function saveChallengeSubmission(
+  userActivityId: string, challengeKey: string, answers: ChallengeAnswers
+): Promise<void> {
+  // Saving a challenge again keeps the time it was first completed.
+  await db
+    .update(userActivities)
+    .set({
+      submissions: sql`${userActivities.submissions} || jsonb_build_object(
+        ${challengeKey}::text,
+        jsonb_build_object(
+          'answers', ${JSON.stringify(answers)}::jsonb,
+          'completedAt', coalesce(${userActivities.submissions} -> ${challengeKey}::text -> 'completedAt', to_jsonb(now()))
+        )
+      )`,
+    })
+    .where(eq(userActivities.id, userActivityId))
+}
+
+export async function completeActivity(userActivityId: string): Promise<void> {
+  const inProgressRow = and(eq(userActivities.id, userActivityId), eq(userActivities.status, "in_progress"))
+  // The completion is recorded first because the update below takes the row out of in_progress.
+  await db.batch([
+    db.insert(activityCompletions).select(
+      db
+        .select({
+          id: sql`gen_random_uuid()`.as("id"),
+          userActivityId: userActivities.id,
+          completedAt: sql`now()`.as("completed_at"),
+          submissions: userActivities.submissions,
+        })
+        .from(userActivities)
+        .where(inProgressRow),
+    ),
+    db.update(userActivities).set({ status: "completed", completedAt: sql`now()` }).where(inProgressRow),
+  ])
+}
+
+export type ActivityCompletion = { activityId: string; completedAt: Date; submissions: ChallengeSubmissions }
+
+export async function getActivityCompletions(authUserId: string): Promise<ActivityCompletion[] | null> {
+  const [profile] = await db
+    .select({ id: profiles.id })
+    .from(profiles)
+    .where(eq(profiles.authUserId, authUserId))
+    .limit(1)
+  if (!profile) return null
+
+  return db
+    .select({
+      activityId: userActivities.activityId,
+      completedAt: activityCompletions.completedAt,
+      submissions: activityCompletions.submissions,
+    })
+    .from(activityCompletions)
+    .innerJoin(userActivities, eq(activityCompletions.userActivityId, userActivities.id))
+    .where(eq(userActivities.profileId, profile.id))
+    .orderBy(desc(activityCompletions.completedAt))
 }

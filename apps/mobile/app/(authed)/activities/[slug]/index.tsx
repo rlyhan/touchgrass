@@ -1,6 +1,6 @@
-import { router, useLocalSearchParams, type Href } from "expo-router"
+import { router, useFocusEffect, useLocalSearchParams, type Href } from "expo-router"
 import { ArrowLeft, Lightbulb } from "lucide-react-native"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import {
   ActivityIndicator,
   Pressable,
@@ -11,10 +11,13 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { ActivityCard } from "@/components/activities/activity-card"
+import { ChallengeList } from "@/components/activities/challenge-list"
 import { MatchReasons } from "@/components/activities/match-reasons"
+import { ConfirmDialog } from "@/components/ui/confirm-dialog"
 import { PortableText } from "@/components/ui/portable-text"
 // import { PrimaryButton } from "@/components/ui/primary-button"
 import { UnauthenticatedError } from "@/lib/auth/errors"
+import { fetchProgress } from "@/lib/challenges/api"
 import {
   fetchActivityBySlug,
   getCachedActivity,
@@ -22,7 +25,14 @@ import {
 import { useInterests, useMatchLabels } from "@/lib/recommendations/recommendation-store"
 import { useLoadRecommendationsIfMissing } from "@/lib/recommendations/use-load-recommendations-if-missing"
 import { colors } from "@/lib/theme/colors"
-import { toggleTodoListItem, useTodoList } from "@/lib/to-do/to-do-store"
+import {
+  resetActivity,
+  startActivity,
+  toggleTodoListItem,
+  useCompletedList,
+  useInProgressList,
+  useTodoList,
+} from "@/lib/to-do/to-do-store"
 import type { Activity } from "@touchgrass/types"
 
 type ActivityStatus = "loading" | "ready" | "not-found" | "error"
@@ -47,7 +57,12 @@ export default function ActivityDetailPage() {
   const sharedActivityTypesByMotivation = matchLabel?.sharedActivityTypesByMotivation
   const interests = useInterests()
   const todoList = useTodoList()
+  const inProgressList = useInProgressList()
   const { bottom: bottomInset } = useSafeAreaInsets()
+  const completedList = useCompletedList()
+  const [confirming, setConfirming] = useState<"end" | "again" | null>(null)
+  const [completedKeys, setCompletedKeys] = useState<string[]>([])
+  const [completed, setCompleted] = useState(false)
   useLoadRecommendationsIfMissing()
 
   const cached = slug ? getCachedActivity(slug) : undefined
@@ -89,6 +104,41 @@ export default function ActivityDetailPage() {
       cancelled = true
     }
   }, [slug])
+
+  const activityId = activity?.id
+  const started = !!activityId && inProgressList.includes(activityId)
+  const hasProgress = started || (!!activityId && completedList.includes(activityId))
+
+  const loadProgress = useCallback(() => {
+    if (!activityId || !hasProgress) {
+      setCompletedKeys([])
+      setCompleted(false)
+      return () => {}
+    }
+    let cancelled = false
+    fetchProgress(activityId)
+      .then((progress) => {
+        if (cancelled) return
+        setCompletedKeys(progress.submissions.map((submission) => submission.challengeKey))
+        setCompleted(progress.status === "completed")
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [activityId, hasProgress])
+
+  // Refetched on focus so returning from a challenge screen shows the challenge as done.
+  useFocusEffect(loadProgress)
+
+  async function handleDoAgain() {
+    if (!activityId) return
+    setConfirming(null)
+    setCompletedKeys([])
+    setCompleted(false)
+    await startActivity(activityId)
+    loadProgress()
+  }
 
   if (activityStatus === "loading") {
     return (
@@ -149,7 +199,8 @@ export default function ActivityDetailPage() {
           estimatedTime={activity.estimated_time}
           size="large"
           inTodoList={todoList.includes(activity.id)}
-          onTodoPress={() => toggleTodoListItem(activity.id)}
+          inProgress={inProgressList.includes(activity.id)}
+          onTodoPress={completed ? undefined : () => toggleTodoListItem(activity.id)}
         />
 
         <MatchReasons
@@ -190,6 +241,53 @@ export default function ActivityDetailPage() {
               </View>
             ))}
           </View>
+        ) : null}
+
+        {activity.materials && activity.materials.length > 0 ? (
+          <View className="mt-10">
+            <Text className="mb-3 text-2xl font-semibold text-gray-900">Materials</Text>
+            {activity.materials.map((material, idx) => (
+              <View key={`${idx}-${material}`} className="mb-1.5 flex-row">
+                <Text className="mr-2 text-base leading-relaxed text-gray-700">•</Text>
+                <Text className="flex-1 text-base leading-relaxed text-gray-700">{material}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        {activity.challenges && activity.challenges.length > 0 ? (
+          <ChallengeList
+            challenges={activity.challenges}
+            started={started}
+            completedKeys={completedKeys}
+            completed={completed}
+            onChallengePress={(challengeKey) => {
+              startActivity(activity.id)
+              router.push(`/activities/${activity.slug}/challenges/${challengeKey}` as Href)
+            }}
+          />
+        ) : null}
+
+        {completed && !started ? (
+          <Pressable
+            onPress={() => setConfirming("again")}
+            accessibilityRole="button"
+            accessibilityLabel="Do this challenge again"
+            className="mt-6 h-12 items-center justify-center rounded-2xl border border-emerald-200 bg-white active:bg-emerald-50"
+          >
+            <Text className="text-base font-semibold text-emerald-700">Do this challenge again</Text>
+          </Pressable>
+        ) : null}
+
+        {started ? (
+          <Pressable
+            onPress={() => setConfirming("end")}
+            accessibilityRole="button"
+            accessibilityLabel="End challenges"
+            className="mt-6 h-12 items-center justify-center rounded-2xl border border-red-200 bg-white active:bg-red-50"
+          >
+            <Text className="text-base font-semibold text-red-600">End challenges</Text>
+          </Pressable>
         ) : null}
 
         {activity.instructions && activity.instructions.length > 0 ? (
@@ -236,6 +334,26 @@ export default function ActivityDetailPage() {
           <PrimaryButton label="Start this activity" onPress={() => {}} />
         </View> */}
       </ScrollView>
+
+      <ConfirmDialog
+        visible={confirming === "end"}
+        title="End challenges?"
+        message="This resets all your progress and puts the activity back on your To-Do list."
+        confirmLabel="End challenges"
+        onConfirm={() => {
+          setConfirming(null)
+          resetActivity(activity.id)
+        }}
+        onCancel={() => setConfirming(null)}
+      />
+      <ConfirmDialog
+        visible={confirming === "again"}
+        title="Do this challenge again?"
+        message="You'll start again from the first challenge. Your completed answers are kept."
+        confirmLabel="Start again"
+        onConfirm={handleDoAgain}
+        onCancel={() => setConfirming(null)}
+      />
     </SafeAreaView>
   )
 }

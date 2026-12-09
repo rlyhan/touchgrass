@@ -22,6 +22,13 @@ const ACTIVITIES_QUERY = `*[_type == "activity" && defined(slug.current) && defi
   description,
   tips,
   instructions,
+  materials,
+  challenges[]{
+    "key": _key,
+    title,
+    instructions,
+    "inputs": inputs[]{ "key": _key, label, kind, required, maxLength, allowedHosts, accept },
+  },
 }`
 
 export function createSanityClient(config: SanityClientConfig): SanityClient {
