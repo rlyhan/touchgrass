@@ -5,6 +5,7 @@ import { db } from "./client.js"
 import {
   activityCompletions,
   type ChallengeAnswers,
+  type ChallengeSubmissions,
   type NewProfile,
   type Profile,
   type UpdateProfile,
@@ -228,7 +229,7 @@ export async function completeActivity(userActivityId: string): Promise<void> {
   ])
 }
 
-export type ActivityCompletion = { activityId: string; completedAt: Date }
+export type ActivityCompletion = { activityId: string; completedAt: Date; submissions: ChallengeSubmissions }
 
 export async function getActivityCompletions(authUserId: string): Promise<ActivityCompletion[] | null> {
   const [profile] = await db
@@ -239,7 +240,11 @@ export async function getActivityCompletions(authUserId: string): Promise<Activi
   if (!profile) return null
 
   return db
-    .select({ activityId: userActivities.activityId, completedAt: activityCompletions.completedAt })
+    .select({
+      activityId: userActivities.activityId,
+      completedAt: activityCompletions.completedAt,
+      submissions: activityCompletions.submissions,
+    })
     .from(activityCompletions)
     .innerJoin(userActivities, eq(activityCompletions.userActivityId, userActivities.id))
     .where(eq(userActivities.profileId, profile.id))

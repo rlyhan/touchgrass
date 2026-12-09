@@ -2,7 +2,9 @@ import { UnauthenticatedError } from "@/lib/auth/errors"
 import { authedFetch } from "@/lib/auth/fetch"
 import { apiUrl } from "@/lib/config"
 
-export type CompletedActivity = { id: string; title: string; count: number }
+export type Completion = { completedAt: string; answers: { label: string; value: string }[] }
+
+export type CompletedActivity = { id: string; title: string; count: number; completions: Completion[] }
 
 export async function fetchCompletedActivities(): Promise<CompletedActivity[]> {
   const response = await authedFetch(apiUrl("/profile/completions"))

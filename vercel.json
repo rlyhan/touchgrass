@@ -12,6 +12,10 @@
       "destination": "/activities/_shell/challenges/_shell"
     },
     {
+      "source": "/completions/:activityId",
+      "destination": "/completions/_shell"
+    },
+    {
       "source": "/activities/:slug",
       "destination": "/activities/_shell"
     }

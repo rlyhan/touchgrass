@@ -1,6 +1,6 @@
 import { router, useFocusEffect, type Href } from "expo-router"
 import { useCallback, useRef } from "react"
-import { ActivityIndicator, FlatList, Text, View } from "react-native"
+import { ActivityIndicator, FlatList, Pressable, Text, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 
 import { GrassLogo } from "@/components/icons/grass-logo"
@@ -83,9 +83,13 @@ export default function CompletedPage() {
           </Text>
         }
         renderItem={({ item }) => (
-          <View className="border-b border-gray-200 py-4">
+          <Pressable
+            onPress={() => router.push(`/completions/${encodeURIComponent(item.id)}` as Href)}
+            className="border-b border-gray-200 py-4"
+            accessibilityRole="button"
+          >
             <Text className="text-base font-medium text-gray-900">{rowLabel(item)}</Text>
-          </View>
+          </Pressable>
         )}
       />
     </SafeAreaView>

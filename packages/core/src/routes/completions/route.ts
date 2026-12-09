@@ -10,6 +10,19 @@ export type GetCompletionsDeps = SessionDeps & {
   getActivitiesByIds: (ids: string[]) => Promise<Activity[]>
 }
 
+// Only text answers are shown: confirm checkboxes and blank optional answers are left out.
+function completionBody(activity: Activity, { completedAt, submissions }: ActivityCompletion) {
+  const answers = (activity.challenges ?? []).flatMap((challenge) => {
+    const submission = submissions[challenge.key]
+    if (!submission) return []
+    return challenge.inputs.flatMap(({ key, label }) => {
+      const answer = submission.answers[key]
+      return typeof answer === "string" && answer !== "" ? [{ label, value: answer }] : []
+    })
+  })
+  return { completedAt, answers }
+}
+
 export function getCompletionsHandler({ getActivityCompletions, getActivitiesByIds, getSessionUserId }: GetCompletionsDeps) {
   return requireUser(getSessionUserId, async (_req: Request, res: Response, authUserId: string) => {
     const completions = await getActivityCompletions(authUserId)
@@ -19,14 +32,20 @@ export function getCompletionsHandler({ getActivityCompletions, getActivitiesByI
     }
 
     // Completions arrive newest first, so each activity's first appearance sets its position.
-    const counts = new Map<string, number>()
-    for (const { activityId } of completions) {
-      counts.set(activityId, (counts.get(activityId) ?? 0) + 1)
+    const byActivity = new Map<string, ActivityCompletion[]>()
+    for (const completion of completions) {
+      byActivity.set(completion.activityId, [...(byActivity.get(completion.activityId) ?? []), completion])
     }
-    const catalog = await getActivitiesByIds([...counts.keys()])
-    const activities = [...counts].flatMap(([id, count]) => {
+    const catalog = await getActivitiesByIds([...byActivity.keys()])
+    const activities = [...byActivity].flatMap(([id, activityCompletions]) => {
       const activity = catalog.find((candidate) => candidate.id === id)
-      return activity ? [{ id, title: activity.title, count }] : []
+      if (!activity) return []
+      return [{
+        id,
+        title: activity.title,
+        count: activityCompletions.length,
+        completions: activityCompletions.map((completion) => completionBody(activity, completion)),
+      }]
     })
     res.status(200).json({ activities })
   })

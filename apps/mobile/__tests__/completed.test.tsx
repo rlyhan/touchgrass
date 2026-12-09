@@ -28,14 +28,15 @@ import * as CompletionsApi from "@/lib/completions/api"
 
 const mockFetchCompletedActivities = jest.mocked(CompletionsApi.fetchCompletedActivities)
 const mockReplace = jest.mocked(ExpoRouter.router.replace)
+const mockPush = jest.mocked(ExpoRouter.router.push)
 
 describe("Completed page", () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockFocusEffects.length = 0
     mockFetchCompletedActivities.mockResolvedValue([
-      { id: "screenplay", title: "Write a horror screenplay", count: 2 },
-      { id: "pottery", title: "Take a pottery wheel class", count: 1 },
+      { id: "screenplay", title: "Write a horror screenplay", count: 2, completions: [] },
+      { id: "pottery", title: "Take a pottery wheel class", count: 1, completions: [] },
     ])
   })
 
@@ -46,6 +47,14 @@ describe("Completed page", () => {
     expect(await screen.findByText("Write a horror screenplay (2)")).toBeTruthy()
     const rows = screen.getAllByText(/^(Write|Take)/).map((row) => row.props.children)
     expect(rows).toEqual(["Write a horror screenplay (2)", "Take a pottery wheel class"])
+  })
+
+  it("opens the completed activity when its row is tapped", async () => {
+    render(<CompletedPage />)
+
+    fireEvent.press(await screen.findByText("Write a horror screenplay (2)"))
+
+    expect(mockPush).toHaveBeenCalledWith("/completions/screenplay")
   })
 
   it("shows an empty state when nothing is completed", async () => {
@@ -60,7 +69,7 @@ describe("Completed page", () => {
     await screen.findByText("Take a pottery wheel class")
     expect(mockFetchCompletedActivities).toHaveBeenCalledTimes(1)
 
-    mockFetchCompletedActivities.mockResolvedValue([{ id: "song", title: "Compose a song", count: 1 }])
+    mockFetchCompletedActivities.mockResolvedValue([{ id: "song", title: "Compose a song", count: 1, completions: [] }])
     act(() => mockFocusEffects.at(-1)?.())
 
     expect(await screen.findByText("Compose a song")).toBeTruthy()
