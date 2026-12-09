@@ -50,7 +50,7 @@ export type SubmitChallengeDeps = SessionDeps & {
   getActivitiesByIds: (ids: string[]) => Promise<Activity[]>
   getActivityProgress: GetActivityProgress
   saveChallengeSubmission: (userActivityId: string, attemptId: string, challengeKey: string, answers: ChallengeAnswers) => Promise<boolean>
-  completeActivity: (userActivityId: string, snapshot: CompletionSnapshot) => Promise<void>
+  completeActivity: (userActivityId: string, attemptId: string, snapshot: CompletionSnapshot) => Promise<void>
 }
 
 export function submitChallengeHandler({
@@ -114,7 +114,7 @@ export function submitChallengeHandler({
       if (challenges.every(({ key }) => completedKeys.has(key))) {
         const answersByKey = new Map(progress.submissions.map((s) => [s.challengeKey, s.answers]))
         answersByKey.set(parsedKey.data, answers)
-        await completeActivity(userActivityId, completionSnapshot(challenges, answersByKey))
+        await completeActivity(userActivityId, attemptId, completionSnapshot(challenges, answersByKey))
       }
       const latest = await getActivityProgress(authUserId, parsedId.data)
       res.status(200).json(progressBody(latest ?? progress))

@@ -218,8 +218,14 @@ export async function saveChallengeSubmission(
   return saved.length > 0
 }
 
-export async function completeActivity(userActivityId: string, snapshot: CompletionSnapshot): Promise<void> {
-  const inProgressRow = and(eq(userActivities.id, userActivityId), eq(userActivities.status, "in_progress"))
+export async function completeActivity(
+  userActivityId: string, attemptId: string, snapshot: CompletionSnapshot
+): Promise<void> {
+  const inProgressRow = and(
+    eq(userActivities.id, userActivityId),
+    eq(userActivities.attemptId, attemptId),
+    eq(userActivities.status, "in_progress"),
+  )
   // The completion is recorded first because the update below takes the row out of in_progress.
   await db.batch([
     db.insert(activityCompletions).select(
