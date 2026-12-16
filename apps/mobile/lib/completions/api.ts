@@ -13,6 +13,6 @@ export async function fetchCompletedActivities(): Promise<CompletedActivity[]> {
   if (!response.ok) {
     throw new Error(`Failed to load completed activities (${response.status})`)
   }
-  const { activities } = (await response.json()) as { activities: CompletedActivity[] }
-  return activities
+  const { activities } = (await response.json()) as { activities: (Omit<CompletedActivity, "title"> & { title: string | null })[] }
+  return activities.map((activity) => ({ ...activity, title: activity.title ?? "Completed activity" }))
 }

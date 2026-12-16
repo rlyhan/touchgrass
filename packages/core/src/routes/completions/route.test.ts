@@ -58,7 +58,7 @@ function completion(activityId: string, completedAt: string, submissions: Activi
 }
 
 type CompletionsBody = {
-  activities: { id: string; title: string; count: number; completions: { completedAt: string }[] }[]
+  activities: { id: string; title: string | null; count: number; completions: { completedAt: string }[] }[]
 }
 
 test("GET /profile/completions groups completions by activity, most recently completed first", async () => {
@@ -87,9 +87,11 @@ test("GET /profile/completions groups completions by activity, most recently com
   assert.deepEqual(getActivityCompletions.mock.calls[0]?.arguments, [AUTH_USER_ID])
 })
 
-test("GET /profile/completions drops activities that are no longer in the catalog", async () => {
+test("GET /profile/completions keeps completions whose activity is no longer in the catalog, without a title", async () => {
   getActivityCompletions.mock.mockImplementation(async () => [
-    completion("activity-removed", "2026-12-05T00:00:00Z"),
+    completion("activity-removed", "2026-12-05T00:00:00Z", [
+      { challengeKey: "share", inputKey: "link", label: "Link to your work", value: "https://example.com/work" },
+    ]),
     completion(screenplay.id, "2026-12-03T00:00:00Z"),
   ])
 
@@ -97,7 +99,15 @@ test("GET /profile/completions drops activities that are no longer in the catalo
 
   assert.equal(res.status, 200)
   const body = (await res.json()) as CompletionsBody
-  assert.deepEqual(body.activities.map(({ id }) => id), [screenplay.id])
+  assert.deepEqual(body.activities[0], {
+    id: "activity-removed",
+    title: null,
+    count: 1,
+    completions: [
+      { completedAt: "2026-12-05T00:00:00.000Z", answers: [{ label: "Link to your work", value: "https://example.com/work" }] },
+    ],
+  })
+  assert.equal(body.activities[1]?.title, screenplay.title)
 })
 
 test("GET /profile/completions lists each saved text answer with its label", async () => {
