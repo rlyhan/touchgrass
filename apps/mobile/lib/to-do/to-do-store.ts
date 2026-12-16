@@ -86,21 +86,19 @@ function loadTodoListIfMissing() {
     })
 }
 
-export function refreshTodoLists(): void {
+export function refreshTodoLists(): Promise<boolean> {
   const generation = clearCount
   const mutationsAtStart = mutationCount
-  fetchActivityLists()
+  return fetchActivityLists()
     .then((lists) => {
-      if (generation !== clearCount) return
-      if (mutationsAtStart !== mutationCount) {
-        refreshTodoLists()
-        return
-      }
+      if (generation !== clearCount) return false
+      if (mutationsAtStart !== mutationCount) return refreshTodoLists()
       inProgressList = lists.inProgressList
       completedList = lists.completedList
       setTodoList(lists.todoList)
+      return true
     })
-    .catch(() => {})
+    .catch(() => false)
 }
 
 export async function toggleTodoListItem(activityId: string): Promise<void> {
@@ -171,8 +169,15 @@ export async function resetActivity(activityId: string): Promise<void> {
     const saved = await requestResetActivity(activityId)
     if (generation !== clearCount) return
     if (!saved.reset) {
-      refreshTodoLists()
-      Toast.show({ type: "info", text1: RESET_SKIPPED_MESSAGE, visibilityTime: 3000 })
+      const refreshed = await refreshTodoLists()
+      if (generation !== clearCount) return
+      if (refreshed) {
+        Toast.show({ type: "info", text1: RESET_SKIPPED_MESSAGE, visibilityTime: 3000 })
+        return
+      }
+      if (!inProgressList.includes(activityId)) inProgressList = [...inProgressList, activityId]
+      setTodoList(todoList.filter((id) => id !== activityId))
+      Toast.show({ type: "error", text1: RESET_FAILED_MESSAGE, visibilityTime: 5000 })
       return
     }
     inProgressList = saved.inProgressList

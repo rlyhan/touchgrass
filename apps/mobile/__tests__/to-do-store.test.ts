@@ -200,6 +200,23 @@ describe("to-do store", () => {
 
     expect(inProgress.result.current).toEqual([])
     expect(completed.result.current).toEqual([pedalboardId])
+    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "info", text1: "This activity has already been updated." }))
+  })
+
+  it("restores the activity and shows an error when a skipped reset cannot be re-synced", async () => {
+    const { result } = await renderLoadedTodoList([pedalboardId])
+    const inProgress = renderHook(() => useInProgressList())
+    mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
+    await act(async () => startActivity(pedalboardId))
+    mockRequestResetActivity.mockResolvedValueOnce({ todoList: [pedalboardId], inProgressList: [], reset: false })
+    mockFetchActivityLists.mockRejectedValueOnce(new Error("network error"))
+
+    await act(async () => resetActivity(pedalboardId))
+
+    expect(result.current).toEqual([])
+    expect(inProgress.result.current).toEqual([pedalboardId])
+    expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }))
+    expect(mockShowToast).not.toHaveBeenCalledWith(expect.objectContaining({ text1: "This activity has already been updated." }))
   })
 
   it("keeps the activity in progress and shows an error when resetting fails", async () => {
