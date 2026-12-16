@@ -28,6 +28,7 @@ let loadState: "idle" | "loading" | "loaded" = "idle"
 let clearCount = 0
 // Bumped by every local mutation so an initial load that raced one is refetched instead of applied.
 let mutationCount = 0
+const pendingStarts = new Map<string, Promise<boolean>>()
 const listeners = new Set<() => void>()
 
 function notify() {
@@ -123,7 +124,15 @@ export async function toggleTodoListItem(activityId: string): Promise<void> {
 }
 
 export async function startActivity(activityId: string): Promise<boolean> {
-  if (inProgressList.includes(activityId)) return true
+  if (inProgressList.includes(activityId)) return pendingStarts.get(activityId) ?? true
+  const request: Promise<boolean> = performStart(activityId).finally(() => {
+    if (pendingStarts.get(activityId) === request) pendingStarts.delete(activityId)
+  })
+  pendingStarts.set(activityId, request)
+  return request
+}
+
+async function performStart(activityId: string): Promise<boolean> {
   mutationCount += 1
   const generation = clearCount
   const wasInTodoList = todoList.includes(activityId)
@@ -187,6 +196,7 @@ export function markActivityCompleted(activityId: string): void {
 
 export function clearTodoStore(): void {
   clearCount += 1
+  pendingStarts.clear()
   todoList = []
   inProgressList = []
   completedList = []
