@@ -87,9 +87,14 @@ function loadTodoListIfMissing() {
 
 export function refreshTodoLists(): void {
   const generation = clearCount
+  const mutationsAtStart = mutationCount
   fetchActivityLists()
     .then((lists) => {
       if (generation !== clearCount) return
+      if (mutationsAtStart !== mutationCount) {
+        refreshTodoLists()
+        return
+      }
       inProgressList = lists.inProgressList
       completedList = lists.completedList
       setTodoList(lists.todoList)
