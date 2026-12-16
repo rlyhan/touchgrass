@@ -84,7 +84,7 @@ export default function ChallengePage() {
         const saved = progress.submissions.find((submission) => submission.challengeKey === challengeKey)
         if (saved) {
           setAlreadyCompleted(true)
-          setAnswers((current) => (Object.keys(current).length > 0 ? current : saved.answers))
+          setAnswers((current) => ({ ...saved.answers, ...current }))
         }
         setProgressStatus("ready")
       })
