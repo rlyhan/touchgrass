@@ -21,7 +21,7 @@ jest.mock("expo-router", () => ({
 }))
 
 jest.mock("@/lib/challenges/api", () => ({
-  fetchProgress: jest.fn(() => Promise.resolve({ status: null, submissions: [] })),
+  fetchProgress: jest.fn(() => Promise.resolve({ attemptId: null, status: null, submissions: [] })),
 }))
 
 // ── api ───────────────────────────────────────────────────────────────────────
@@ -60,6 +60,8 @@ import * as ExpoRouter from "expo-router"
 // Strip description/instructions/tips so each section's empty-state can be
 // asserted independently; the section-present cases construct their own
 // fixtures below.
+const ATTEMPT_ID = "6f1c9a52-3d7e-4b8a-9c21-0e5f4d3b2a19"
+
 const ACTIVITY: Activity = {
   ...RECOMMENDATIONS[0],
   description: undefined,
@@ -385,6 +387,7 @@ describe("ActivityDetailPage", () => {
       clearTodoStore()
       jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
       jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({
+        attemptId: ATTEMPT_ID,
         status: "in_progress",
         submissions: [{ challengeKey: "choose-films", answers: { choices: "Carpenter" }, completedAt: "2026-12-06T00:00:00Z" }],
       })
@@ -413,6 +416,7 @@ describe("ActivityDetailPage", () => {
       clearTodoStore()
       jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [], completedList: [ACTIVITY.id] })
       jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({
+        attemptId: ATTEMPT_ID,
         status: "completed",
         submissions: ["choose-films", "record-humming", "cook-recipe"].map((challengeKey) => ({
           challengeKey,
@@ -441,8 +445,9 @@ describe("ActivityDetailPage", () => {
     it("starts a fresh run when doing a completed activity again", async () => {
       clearTodoStore()
       jest.mocked(TodoApi.fetchActivityLists).mockResolvedValue({ todoList: [], inProgressList: [], completedList: [ACTIVITY.id] })
-      jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({ status: "in_progress", submissions: [] })
+      jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({ attemptId: ATTEMPT_ID, status: "in_progress", submissions: [] })
       jest.mocked(ChallengesApi.fetchProgress).mockResolvedValueOnce({
+        attemptId: ATTEMPT_ID,
         status: "completed",
         submissions: ["choose-films", "record-humming", "cook-recipe"].map((challengeKey) => ({
           challengeKey,
@@ -488,24 +493,40 @@ describe("ActivityDetailPage", () => {
         expect(screen.queryByRole("button", { name: "End challenges" })).toBeNull()
       })
 
-      it("resets the activity once the warning is confirmed", async () => {
+      it("resets the attempt the warning was shown for once it is confirmed", async () => {
         mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
+        jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({ attemptId: ATTEMPT_ID, status: "in_progress", submissions: [] })
         render(<ActivityDetailPage />)
 
-        fireEvent.press(await screen.findByRole("button", { name: "End challenges" }))
+        const endButton = await screen.findByRole("button", { name: "End challenges" })
+        await waitFor(() => expect(endButton.props.accessibilityState).toEqual(expect.objectContaining({ disabled: false })))
+        fireEvent.press(endButton)
         expect(screen.getByText(/resets all your progress/)).toBeTruthy()
         await act(async () => {
           fireEvent.press(screen.getAllByRole("button", { name: "End challenges" }).at(-1)!)
         })
 
-        expect(TodoApi.resetActivity).toHaveBeenCalledWith(ACTIVITY.id)
+        expect(TodoApi.resetActivity).toHaveBeenCalledWith(ACTIVITY.id, ATTEMPT_ID)
+      })
+
+      it("can't be pressed until the attempt being ended is known", async () => {
+        mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
+        jest.mocked(ChallengesApi.fetchProgress).mockReturnValueOnce(new Promise(() => {}))
+        render(<ActivityDetailPage />)
+
+        const endButton = await screen.findByRole("button", { name: "End challenges" })
+
+        expect(endButton.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }))
       })
 
       it("leaves the activity in progress when the warning is cancelled", async () => {
         mockFetchActivityLists.mockResolvedValue({ todoList: [], inProgressList: [ACTIVITY.id], completedList: [] })
+        jest.mocked(ChallengesApi.fetchProgress).mockResolvedValue({ attemptId: ATTEMPT_ID, status: "in_progress", submissions: [] })
         render(<ActivityDetailPage />)
 
-        fireEvent.press(await screen.findByRole("button", { name: "End challenges" }))
+        const endButton = await screen.findByRole("button", { name: "End challenges" })
+        await waitFor(() => expect(endButton.props.accessibilityState).toEqual(expect.objectContaining({ disabled: false })))
+        fireEvent.press(endButton)
         fireEvent.press(screen.getByRole("button", { name: "Cancel" }))
 
         expect(TodoApi.resetActivity).not.toHaveBeenCalled()

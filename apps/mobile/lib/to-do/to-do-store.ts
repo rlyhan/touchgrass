@@ -158,7 +158,7 @@ async function performStart(activityId: string): Promise<boolean> {
   }
 }
 
-export async function resetActivity(activityId: string): Promise<void> {
+export async function resetActivity(activityId: string, attemptId: string): Promise<void> {
   if (!inProgressList.includes(activityId)) return
   mutationCount += 1
   const generation = clearCount
@@ -166,7 +166,7 @@ export async function resetActivity(activityId: string): Promise<void> {
   inProgressList = inProgressList.filter((id) => id !== activityId)
   setTodoList(todoList.includes(activityId) ? todoList : [...todoList, activityId])
   try {
-    const saved = await requestResetActivity(activityId)
+    const saved = await requestResetActivity(activityId, attemptId)
     if (generation !== clearCount) return
     if (!saved.reset) {
       const refreshed = await refreshTodoLists()

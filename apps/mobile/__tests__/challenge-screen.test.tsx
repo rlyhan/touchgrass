@@ -67,6 +67,7 @@ const mockUseLocalSearchParams = jest.mocked(ExpoRouter.useLocalSearchParams)
 const mockGetCachedActivity = jest.mocked(Api.getCachedActivity)
 const mockFetchActivityBySlug = jest.mocked(Api.fetchActivityBySlug)
 const mockSubmitChallenge = jest.mocked(ChallengesApi.submitChallenge)
+const ATTEMPT_ID = "6f1c9a52-3d7e-4b8a-9c21-0e5f4d3b2a19"
 const mockFetchProgress = jest.mocked(ChallengesApi.fetchProgress)
 const mockBack = jest.mocked(ExpoRouter.router.back)
 const mockCanGoBack = jest.mocked(ExpoRouter.router.canGoBack)
@@ -74,7 +75,7 @@ const mockCanGoBack = jest.mocked(ExpoRouter.router.canGoBack)
 describe("ChallengePage", () => {
   beforeEach(() => {
     jest.clearAllMocks()
-    mockFetchProgress.mockResolvedValue({ status: "in_progress", submissions: [] })
+    mockFetchProgress.mockResolvedValue({ attemptId: ATTEMPT_ID, status: "in_progress", submissions: [] })
   })
 
   it("shows the challenge's position, title, instructions and question", () => {
@@ -175,7 +176,7 @@ describe("ChallengePage", () => {
     it("saves the answers and goes back to the activity", async () => {
       mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record-with-lyrics" })
       mockGetCachedActivity.mockReturnValue(cookbook)
-      mockSubmitChallenge.mockResolvedValue({ status: "in_progress", submissions: [] })
+      mockSubmitChallenge.mockResolvedValue({ attemptId: ATTEMPT_ID, status: "in_progress", submissions: [] })
       mockCanGoBack.mockReturnValue(true)
       render(<ChallengePage />)
       await act(async () => {})
@@ -191,7 +192,7 @@ describe("ChallengePage", () => {
     it("marks the activity completed when the server says the last challenge finished it", async () => {
       mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record" })
       mockGetCachedActivity.mockReturnValue(cookbook)
-      mockSubmitChallenge.mockResolvedValue({ status: "completed", submissions: [] })
+      mockSubmitChallenge.mockResolvedValue({ attemptId: ATTEMPT_ID, status: "completed", submissions: [] })
       render(<ChallengePage />)
       await act(async () => {})
 
@@ -203,7 +204,7 @@ describe("ChallengePage", () => {
     it("can be pressed straight away for a challenge with no inputs", async () => {
       mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record" })
       mockGetCachedActivity.mockReturnValue(cookbook)
-      mockSubmitChallenge.mockResolvedValue({ status: "in_progress", submissions: [] })
+      mockSubmitChallenge.mockResolvedValue({ attemptId: ATTEMPT_ID, status: "in_progress", submissions: [] })
       render(<ChallengePage />)
       await act(async () => {})
 
@@ -235,6 +236,7 @@ describe("ChallengePage", () => {
       mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "set-up-book" })
       mockGetCachedActivity.mockReturnValue(cookbook)
       mockFetchProgress.mockResolvedValue({
+        attemptId: ATTEMPT_ID,
         status: "in_progress",
         submissions: [{ challengeKey: "set-up-book", answers: { "cookbook-title": "Family dinners" }, completedAt: "2026-12-06T00:00:00Z" }],
       })

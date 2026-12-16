@@ -89,6 +89,7 @@ test("GET /profile/activities/:activityId/progress returns the status and saved 
 
   assert.equal(res.status, 200)
   assert.deepEqual(await res.json(), {
+    attemptId: ATTEMPT_ID,
     status: "in_progress",
     submissions: [{ challengeKey: "hum", answers: {}, completedAt: "2026-12-01T00:00:00.000Z" }],
   })

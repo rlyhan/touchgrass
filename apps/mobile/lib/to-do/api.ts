@@ -85,10 +85,14 @@ async function sendTodoListUpdate(method: "PUT" | "DELETE", activityId: string):
   return todoList
 }
 
-export async function resetActivity(activityId: string): Promise<ActivityLists & { reset: boolean }> {
+export async function resetActivity(activityId: string, attemptId: string): Promise<ActivityLists & { reset: boolean }> {
   const response = await authedFetch(
     apiUrl(`/profile/activities/${encodeURIComponent(activityId)}/reset`),
-    { method: "POST" },
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ attemptId }),
+    },
   )
 
   if (response.status === 401) throw new UnauthenticatedError()

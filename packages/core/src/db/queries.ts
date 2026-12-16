@@ -152,10 +152,11 @@ export async function startActivity(
 }
 
 export async function resetActivity(
-  authUserId: string, activityId: string
+  authUserId: string, activityId: string, attemptId: string
 ): Promise<{ profile: Profile; reset: boolean } | null> {
   const ownedInProgress = and(
     eq(userActivities.activityId, activityId),
+    eq(userActivities.attemptId, attemptId),
     eq(userActivities.status, "in_progress"),
     inArray(
       userActivities.profileId,

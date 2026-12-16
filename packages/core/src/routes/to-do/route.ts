@@ -5,7 +5,7 @@ import type { Activity } from "@touchgrass/types"
 import { requireUser, type SessionDeps } from "../../auth/require-user.js"
 import type { ProfileLookupDeps } from "../../db/queries.js"
 import type { Profile } from "../../db/schema/index.js"
-import { activityIdSchema } from "./schema.js"
+import { activityIdSchema, resetActivityBodySchema } from "./schema.js"
 
 type GetActivitiesByIds = (ids: string[]) => Promise<Activity[]>
 type UpdateTodo = (authUserId: string, activityId: string) => Promise<Profile | null>
@@ -125,7 +125,7 @@ export function startActivityHandler({ startActivity, getSessionUserId, getActiv
 }
 
 export type ResetActivityDeps = SessionDeps & {
-  resetActivity: (authUserId: string, activityId: string) => Promise<{ profile: Profile; reset: boolean } | null>
+  resetActivity: (authUserId: string, activityId: string, attemptId: string) => Promise<{ profile: Profile; reset: boolean } | null>
 }
 
 export function resetActivityHandler({ resetActivity, getSessionUserId }: ResetActivityDeps) {
@@ -138,7 +138,15 @@ export function resetActivityHandler({ resetActivity, getSessionUserId }: ResetA
       return
     }
 
-    const result = await resetActivity(authUserId, parsedId.data)
+    const parsedBody = resetActivityBodySchema.safeParse(req.body)
+    if (!parsedBody.success) {
+      res.status(400).json({
+        errors: parsedBody.error.issues.map(({ path, message }) => ({ path, message })),
+      })
+      return
+    }
+
+    const result = await resetActivity(authUserId, parsedId.data, parsedBody.data.attemptId)
     if (!result) {
       res.status(404).json({ error: "Profile not found" })
       return

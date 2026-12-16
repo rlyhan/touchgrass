@@ -63,6 +63,8 @@ export default function ActivityDetailPage() {
   const [confirming, setConfirming] = useState<"end" | "again" | null>(null)
   const [completedKeys, setCompletedKeys] = useState<string[]>([])
   const [completed, setCompleted] = useState(false)
+  const [attemptId, setAttemptId] = useState<string | null>(null)
+  const [endingAttemptId, setEndingAttemptId] = useState<string | null>(null)
   const [resetting, setResetting] = useState(false)
   const [progressStatus, setProgressStatus] = useState<"loading" | "ready" | "error">("loading")
   useLoadRecommendationsIfMissing()
@@ -115,6 +117,7 @@ export default function ActivityDetailPage() {
     if (!activityId || !hasProgress) {
       setCompletedKeys([])
       setCompleted(false)
+      setAttemptId(null)
       setProgressStatus("ready")
       return () => {}
     }
@@ -125,6 +128,7 @@ export default function ActivityDetailPage() {
         if (cancelled) return
         setCompletedKeys(progress.submissions.map((submission) => submission.challengeKey))
         setCompleted(progress.status === "completed")
+        setAttemptId(progress.attemptId)
         setProgressStatus("ready")
       })
       .catch(() => {
@@ -144,6 +148,7 @@ export default function ActivityDetailPage() {
     setConfirming(null)
     setCompletedKeys([])
     setCompleted(false)
+    setAttemptId(null)
     await startActivity(activityId)
     loadProgress()
   }
@@ -310,8 +315,11 @@ export default function ActivityDetailPage() {
 
         {started ? (
           <Pressable
-            onPress={() => setConfirming("end")}
-            disabled={resetting}
+            onPress={() => {
+              setEndingAttemptId(attemptId)
+              setConfirming("end")
+            }}
+            disabled={resetting || !attemptId}
             accessibilityRole="button"
             accessibilityLabel="End challenges"
             className="mt-6 h-12 items-center justify-center rounded-2xl border border-red-200 bg-white active:bg-red-50"
@@ -372,8 +380,9 @@ export default function ActivityDetailPage() {
         confirmLabel="End challenges"
         onConfirm={() => {
           setConfirming(null)
+          if (!endingAttemptId) return
           setResetting(true)
-          resetActivity(activity.id).finally(() => setResetting(false))
+          resetActivity(activity.id, endingAttemptId).finally(() => setResetting(false))
         }}
         onCancel={() => setConfirming(null)}
       />

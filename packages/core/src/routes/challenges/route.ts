@@ -10,8 +10,8 @@ import { challengeKeySchema, challengeSubmissionSchema } from "./schema.js"
 
 type GetActivityProgress = (authUserId: string, activityId: string) => Promise<ActivityProgress | null>
 
-function progressBody({ status, submissions }: ActivityProgress) {
-  return { status, submissions }
+function progressBody({ attemptId, status, submissions }: ActivityProgress) {
+  return { attemptId, status, submissions }
 }
 
 export type GetProgressDeps = SessionDeps & {

@@ -14,6 +14,7 @@ export class ChallengeAnswerError extends Error {
 }
 
 export type ActivityProgress = {
+  attemptId: string | null
   status: "todo" | "in_progress" | "completed" | null
   submissions: { challengeKey: string; answers: ChallengeAnswers; completedAt: string }[]
 }

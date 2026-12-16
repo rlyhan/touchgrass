@@ -41,6 +41,7 @@ const mockShowToast = jest.mocked(Toast.show)
 
 const pedalboardId = "activity-build-a-guitar-pedalboard"
 const boxingId = "activity-join-a-beginner-boxing-class"
+const ATTEMPT_ID = "6f1c9a52-3d7e-4b8a-9c21-0e5f4d3b2a19"
 
 async function renderLoadedTodoList(savedIds: string[]) {
   mockFetchActivityLists.mockResolvedValueOnce({ todoList: savedIds, inProgressList: [], completedList: [] })
@@ -180,9 +181,9 @@ describe("to-do store", () => {
     await act(async () => startActivity(pedalboardId))
     mockRequestResetActivity.mockResolvedValueOnce({ todoList: [boxingId, pedalboardId], inProgressList: [], reset: true })
 
-    await act(async () => resetActivity(pedalboardId))
+    await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
-    expect(mockRequestResetActivity).toHaveBeenCalledWith(pedalboardId)
+    expect(mockRequestResetActivity).toHaveBeenCalledWith(pedalboardId, ATTEMPT_ID)
     expect(result.current).toEqual([boxingId, pedalboardId])
     expect(inProgress.result.current).toEqual([])
   })
@@ -196,7 +197,7 @@ describe("to-do store", () => {
     mockRequestResetActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [], reset: false })
     mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [], completedList: [pedalboardId] })
 
-    await act(async () => resetActivity(pedalboardId))
+    await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
     expect(inProgress.result.current).toEqual([])
     expect(completed.result.current).toEqual([pedalboardId])
@@ -211,7 +212,7 @@ describe("to-do store", () => {
     mockRequestResetActivity.mockResolvedValueOnce({ todoList: [pedalboardId], inProgressList: [], reset: false })
     mockFetchActivityLists.mockRejectedValueOnce(new Error("network error"))
 
-    await act(async () => resetActivity(pedalboardId))
+    await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
     expect(result.current).toEqual([])
     expect(inProgress.result.current).toEqual([pedalboardId])
@@ -226,7 +227,7 @@ describe("to-do store", () => {
     await act(async () => startActivity(pedalboardId))
     mockRequestResetActivity.mockRejectedValueOnce(new Error("network error"))
 
-    await act(async () => resetActivity(pedalboardId))
+    await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
     expect(result.current).toEqual([])
     expect(inProgress.result.current).toEqual([pedalboardId])
