@@ -213,6 +213,27 @@ export type ActivityTip = {
   description: string
 }
 
+export type ChallengeInputKind = "confirm" | "short_text" | "long_text" | "url" | "file"
+
+export type ChallengeFileType = "image" | "pdf"
+
+export type ChallengeInput = {
+  key: string
+  label: string
+  kind: ChallengeInputKind
+  required: boolean
+  maxLength?: number
+  allowedHosts?: string[]
+  accept?: ChallengeFileType[]
+}
+
+export type ActivityChallenge = {
+  key: string
+  title: string
+  instructions?: string
+  inputs: ChallengeInput[]
+}
+
 export type Activity = {
   id: string
   slug: string
@@ -225,6 +246,8 @@ export type Activity = {
   description?: PortableTextBlock[]
   tips?: ActivityTip[]
   instructions?: ActivityInstruction[]
+  materials?: string[]
+  challenges?: ActivityChallenge[]
 }
 
 export type ScoredRecommendation = {

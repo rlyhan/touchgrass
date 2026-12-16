@@ -139,4 +139,11 @@ describe("ActivityCard to-do button", () => {
 
     expect(onTodoPress).toHaveBeenCalledTimes(1)
   })
+
+  it("shows an In progress pill instead of the button when the activity is in progress", () => {
+    render(<ActivityCard {...BASE_PROPS} inTodoList={false} inProgress onTodoPress={jest.fn()} />)
+
+    expect(screen.getByText("In progress")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: /to-do list/ })).toBeNull()
+  })
 })

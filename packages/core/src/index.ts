@@ -5,9 +5,15 @@ import { auth, corsOrigins } from "./auth/auth.js"
 import { getSessionUserId } from "./auth/session.js"
 import {
   addToTodoList,
+  completeActivity,
+  getActivityCompletions,
+  getActivityProgress,
   getProfileByAuthUserId,
   insertProfile,
   removeFromTodoList,
+  resetActivity,
+  saveChallengeSubmission,
+  startActivity,
   updateProfileByAuthUserId,
 } from "./db/queries.js"
 import {
@@ -31,6 +37,12 @@ const app = createApp({
   updateProfileByAuthUserId,
   addToTodoList,
   removeFromTodoList,
+  startActivity,
+  resetActivity,
+  getActivityProgress,
+  saveChallengeSubmission,
+  completeActivity,
+  getActivityCompletions,
   getSessionUserId,
   loadActivities,
   getActivityBySlug,

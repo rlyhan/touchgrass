@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.11.0] - 2026-12-16 — Feat: Activity challenges
+
+Activities can define a sequence of challenges with materials. Signed-in users start an activity, answer each challenge in order, and see finished activities and their answers on a new Completed tab.
+
+### CMS (`apps/sanity`)
+
+- Optional `materials` list and ordered `challenges` on activities, each with up to four typed inputs (`confirm`, `short_text`, `long_text`, `url`, `file`).
+
+### API (`packages/core`)
+
+- One `user_activities` row per activity tracks to-do, in-progress and completed status, replacing `profiles.todo_list` (migrations `0003`–`0012`).
+- `POST /profile/activities/:activityId/start` and `/reset`, and `GET .../progress`, to start, end and read an activity's challenges.
+- `PUT /profile/activities/:activityId/challenges/:challengeKey` saves answers in order and completes the activity on the last challenge.
+- Each attempt has an ID, so saves from an ended or replaced attempt return 409.
+- `activity_completions` records each completion with its answers, labels and activity title (migration `0013`).
+- `GET /profile/completions` lists completed activities and their answers, including ones no longer in the catalog.
+
+### Mobile (`apps/mobile`)
+
+- Materials and a numbered challenge checklist on the activity page, with start, restart and end controls.
+- A screen for each challenge, with saved answers restored.
+- In-progress and completed sections on the To-Do tab.
+- New Completed tab, with a screen listing each completion's answers.
+
 ## [1.10.0] - 2026-12-04 — Feat: To-do list
 
 Signed-in users can add activities to a personal to-do list from any activity card and see them on a new To-Do tab.
