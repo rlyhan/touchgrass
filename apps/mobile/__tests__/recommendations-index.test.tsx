@@ -30,6 +30,8 @@ jest.mock("@/lib/recommendations/api", () => {
 })
 
 // ── heavy native deps ─────────────────────────────────────────────────────────
+jest.mock("@/lib/to-do/api", () => require("@/test-utils/mocks").todoApiMock)
+
 jest.mock("react-native-safe-area-context", () => require("@/test-utils/mocks").safeAreaMock)
 
 jest.mock("@/components/icons/grass-logo", () => require("@/test-utils/mocks").grassLogoMock)

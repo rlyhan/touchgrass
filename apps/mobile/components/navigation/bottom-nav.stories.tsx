@@ -13,7 +13,7 @@ const meta = {
     onMenuPress: fn(),
   },
   argTypes: {
-    activeTab: { control: "radio", options: ["home", "browse"] },
+    activeTab: { control: "radio", options: ["home", "todo", "completed", "browse"] },
   },
 } satisfies Meta<typeof BottomNav>
 
@@ -22,6 +22,14 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const HomeActive: Story = {}
+
+export const TodoActive: Story = {
+  args: { activeTab: "todo" },
+}
+
+export const CompletedActive: Story = {
+  args: { activeTab: "completed" },
+}
 
 export const BrowseActive: Story = {
   args: { activeTab: "browse" },

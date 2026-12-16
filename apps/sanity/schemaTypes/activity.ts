@@ -1,6 +1,44 @@
-import { ACTIVITY_FIELDS, ACTIVITY_TYPES } from '@touchgrass/types/constants'
+import type { ChallengeInputKind } from '@touchgrass/types'
+import {
+  ACTIVITY_FIELDS,
+  ACTIVITY_TYPES,
+  CHALLENGE_FILE_TYPES,
+  CHALLENGE_INPUT_KINDS,
+} from '@touchgrass/types/constants'
 import { defineField, defineType } from 'sanity'
 import { RelatedTypesInput } from './components/RelatedTypesInput'
+
+const CHALLENGE_INPUT_KIND_TITLES: Record<ChallengeInputKind, string> = {
+  confirm: 'Tick box (confirm it was done)',
+  short_text: 'Short text',
+  long_text: 'Long text',
+  url: 'Link (URL)',
+  file: 'File upload',
+}
+
+const TEXT_KINDS: string[] = ['short_text', 'long_text']
+const PROOF_KINDS: string[] = ['long_text', 'url', 'file']
+const STEP_KINDS: string[] = ['confirm', 'short_text', 'long_text']
+
+type ChallengeDraft = {
+  inputs?: { kind?: string; required?: boolean }[]
+}
+
+function validateChallenges(challenges: ChallengeDraft[] | undefined): true | string {
+  const last = challenges?.at(-1)
+  if (!challenges || !last) return true
+  if (!last.inputs?.some((input) => input.required && PROOF_KINDS.includes(input.kind ?? ''))) {
+    return 'The last challenge needs a required long text, link or file input as proof of completion.'
+  }
+  const earlierChallenges = challenges.slice(0, -1)
+  if (earlierChallenges.some((challenge) => (challenge.inputs?.length ?? 0) > 1)) {
+    return 'Only the last challenge can have more than one input.'
+  }
+  if (earlierChallenges.some((challenge) => challenge.inputs?.some((input) => !STEP_KINDS.includes(input.kind ?? '')))) {
+    return 'Challenges before the last can only use a tick box, short text or long text.'
+  }
+  return true
+}
 
 const ACTIVITY_TYPE_OPTIONS_ALPHA = [...ACTIVITY_TYPES]
   .sort((a, b) => a.localeCompare(b))
@@ -151,6 +189,113 @@ export const activitySchema = defineType({
           },
         },
       ],
+    }),
+    defineField({
+      name: 'materials',
+      title: 'Materials',
+      type: 'array',
+      description: 'Optional. What the user needs for this activity, e.g. "A blank notebook". Shown as a bullet list.',
+      of: [{ type: 'string' }],
+    }),
+    defineField({
+      name: 'challenges',
+      title: 'Challenges',
+      type: 'array',
+      description:
+        'Ordered steps users complete to finish this activity. The last challenge must ask for proof of completion. Drag to reorder.',
+      of: [
+        {
+          type: 'object',
+          name: 'challenge',
+          title: 'Challenge',
+          fields: [
+            defineField({
+              name: 'title',
+              title: 'Title',
+              type: 'string',
+              validation: (Rule) => Rule.required(),
+            }),
+            defineField({
+              name: 'instructions',
+              title: 'Instructions',
+              type: 'text',
+              rows: 3,
+            }),
+            defineField({
+              name: 'inputs',
+              title: 'Inputs',
+              type: 'array',
+              description:
+                'What the user fills in to complete this challenge. Leave empty to just tick it off. Only the last challenge can have more than one input, or a link or file.',
+              of: [
+                {
+                  type: 'object',
+                  name: 'challengeInput',
+                  title: 'Input',
+                  fields: [
+                    defineField({
+                      name: 'label',
+                      title: 'Label',
+                      type: 'string',
+                      validation: (Rule) => Rule.required(),
+                    }),
+                    defineField({
+                      name: 'kind',
+                      title: 'Kind',
+                      type: 'string',
+                      options: {
+                        list: CHALLENGE_INPUT_KINDS.map((value) => ({
+                          title: CHALLENGE_INPUT_KIND_TITLES[value],
+                          value,
+                        })),
+                      },
+                      validation: (Rule) => Rule.required(),
+                    }),
+                    defineField({
+                      name: 'required',
+                      title: 'Required',
+                      type: 'boolean',
+                      initialValue: true,
+                    }),
+                    defineField({
+                      name: 'maxLength',
+                      title: 'Max length',
+                      type: 'number',
+                      description: 'Optional character limit.',
+                      hidden: ({ parent }) => !TEXT_KINDS.includes(parent?.kind),
+                      validation: (Rule) => Rule.integer().min(1).max(10000),
+                    }),
+                    defineField({
+                      name: 'allowedHosts',
+                      title: 'Allowed sites',
+                      type: 'array',
+                      description: 'Optional, e.g. soundcloud.com. Subdomains are allowed too.',
+                      of: [{ type: 'string' }],
+                      hidden: ({ parent }) => parent?.kind !== 'url',
+                    }),
+                    defineField({
+                      name: 'accept',
+                      title: 'Accepted files',
+                      type: 'array',
+                      of: [{ type: 'string' }],
+                      options: { list: CHALLENGE_FILE_TYPES.map((value) => ({ title: value, value })) },
+                      hidden: ({ parent }) => parent?.kind !== 'file',
+                    }),
+                  ],
+                  preview: {
+                    select: { title: 'label', subtitle: 'kind' },
+                  },
+                },
+              ],
+              validation: (Rule) => Rule.max(4),
+            }),
+          ],
+          preview: {
+            select: { title: 'title' },
+          },
+        },
+      ],
+      validation: (Rule) => Rule.max(8).custom<ChallengeDraft[]>(validateChallenges),
     }),
   ],
   preview: {

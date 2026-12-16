@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-native"
+import { fn } from "storybook/test"
 
 import { ActivityCard } from "./activity-card"
 
@@ -66,5 +67,19 @@ export const PersonalityMatch: Story = {
 export const NoTime: Story = {
   args: {
     estimatedTime: undefined,
+  },
+}
+
+export const NotInTodoList: Story = {
+  args: {
+    onTodoPress: fn(),
+  },
+}
+
+export const InTodoList: Story = {
+  args: {
+    inTodoList: true,
+    onTodoPress: fn(),
+    matchLabel: { kind: "recommended", sharedActivityTypesByMotivation: {} },
   },
 }

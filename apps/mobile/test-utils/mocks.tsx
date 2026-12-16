@@ -21,6 +21,15 @@ export const activityCardMock = {
   ActivityCard: ({ title }: { title: string }) => <Text testID="activity-card">{title}</Text>,
 }
 
+export const todoApiMock = {
+  fetchActivityLists: jest.fn(() => Promise.resolve({ todoList: [], inProgressList: [], completedList: [] })),
+  startActivity: jest.fn(() => Promise.resolve({ todoList: [], inProgressList: [] })),
+  resetActivity: jest.fn(() => Promise.resolve({ todoList: [], inProgressList: [] })),
+  fetchTodoActivities: jest.fn(() => Promise.resolve({ todo: [], inProgress: [], completed: [] })),
+  addToTodoList: jest.fn(() => Promise.resolve([])),
+  removeFromTodoList: jest.fn(() => Promise.resolve([])),
+}
+
 const iconCache = new Map<string, (props: object) => React.JSX.Element>()
 
 // Any icon renders as a View with a kebab-case testID, e.g. Lightbulb -> "lightbulb-icon".

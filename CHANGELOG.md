@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.11.0] - 2026-12-16 — Feat: Activity challenges
+
+Activities can define a sequence of challenges with materials. Signed-in users start an activity, answer each challenge in order, and see finished activities and their answers on a new Completed tab.
+
+### CMS (`apps/sanity`)
+
+- Optional `materials` list and ordered `challenges` on activities, each with up to four typed inputs (`confirm`, `short_text`, `long_text`, `url`, `file`).
+
+### API (`packages/core`)
+
+- One `user_activities` row per activity tracks to-do, in-progress and completed status, replacing `profiles.todo_list` (migrations `0003`–`0012`).
+- `POST /profile/activities/:activityId/start` and `/reset`, and `GET .../progress`, to start, end and read an activity's challenges.
+- `PUT /profile/activities/:activityId/challenges/:challengeKey` saves answers in order and completes the activity on the last challenge.
+- Each attempt has an ID, so saves from an ended or replaced attempt return 409.
+- `activity_completions` records each completion with its answers, labels and activity title (migration `0013`).
+- `GET /profile/completions` lists completed activities and their answers, including ones no longer in the catalog.
+
+### Mobile (`apps/mobile`)
+
+- Materials and a numbered challenge checklist on the activity page, with start, restart and end controls.
+- A screen for each challenge, with saved answers restored.
+- In-progress and completed sections on the To-Do tab.
+- New Completed tab, with a screen listing each completion's answers.
+
+## [1.10.0] - 2026-12-04 — Feat: To-do list
+
+Signed-in users can add activities to a personal to-do list from any activity card and see them on a new To-Do tab.
+
+### API (`packages/core`)
+
+- Activities have an `id` (the Sanity `_id`), so to-do items survive slug changes.
+- `profiles.todo_list` column (migration `0002_add_todo_list`).
+- `GET /profile/to-do`, plus `PUT` and `DELETE /profile/to-do/:activityId` to add and remove items.
+
+### Mobile (`apps/mobile`)
+
+- To-do add/remove button on activity cards; the match label moved to the top left.
+- Toast notifications for to-do add, removal and errors.
+- New To-Do tab listing the user's added activities.
+
 ## [1.9.0] - 2026-11-20 — Feat: Edit preferences
 
 Signed-in users can reopen the interests, personality and motivation steps from the menu with their saved answers prefilled, save changes, and see recommendations refreshed for the new answers.

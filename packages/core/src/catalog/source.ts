@@ -4,10 +4,10 @@ import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 
 import { activitySchema } from "./schema.js"
 
-// Sanity enforces title + slug as required; every other field may be null
+// Sanity always returns _id and enforces title + slug as required; every other field may be null
 // while an editor is mid-migration. The merge layer treats nulls as "fall
 // through to the mock value" so partial Sanity docs don't break the UI.
-export type SanityActivity = Partial<Activity> & Pick<Activity, "title" | "slug">
+export type SanityActivity = Partial<Activity> & Pick<Activity, "id" | "title" | "slug">
 
 export type LoadActivities = () => Promise<Activity[]>
 export type LoadSanityActivities = () => Promise<SanityActivity[]>
@@ -47,6 +47,13 @@ export function createActivityBySlugGetter(loadActivities: LoadActivities) {
   return async (slug: string): Promise<Activity | null> => {
     const activities = await loadActivities()
     return activities.find((a) => a.slug === slug) ?? null
+  }
+}
+
+export function createActivitiesByIdGetter(loadActivities: LoadActivities) {
+  return async (ids: string[]): Promise<Activity[]> => {
+    const activities = await loadActivities()
+    return activities.filter((a) => ids.includes(a.id))
   }
 }
 

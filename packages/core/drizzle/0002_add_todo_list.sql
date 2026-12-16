@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "todo_list" text[] DEFAULT ARRAY[]::text[] NOT NULL;

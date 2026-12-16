@@ -69,3 +69,8 @@ test("mock activities have unique slugs", () => {
   const slugs = RECOMMENDATIONS.map((a) => a.slug)
   assert.equal(new Set(slugs).size, slugs.length, "mock catalog has duplicate slugs")
 })
+
+test("every mock activity has a unique id", () => {
+  const ids = RECOMMENDATIONS.map((activity) => activity.id)
+  assert.equal(new Set(ids).size, ids.length)
+})

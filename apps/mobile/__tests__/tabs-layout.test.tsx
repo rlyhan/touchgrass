@@ -20,7 +20,10 @@ jest.mock("@/components/navigation/menu-drawer", () => {
 })
 
 const mockNavigate = jest.fn()
-const mockTabState = { index: 0, routes: [{ name: "recommendations/index" }, { name: "browse/index" }] }
+const mockTabState = {
+  index: 0,
+  routes: [{ name: "recommendations/index" }, { name: "browse/index" }, { name: "to-do/index" }, { name: "completed/index" }],
+}
 
 jest.mock("expo-router", () => {
   const { View } = require("react-native")
@@ -51,6 +54,37 @@ describe("(tabs) layout", () => {
     render(<TabsLayout />)
 
     expect(screen.getByRole("tab", { name: "Browse" })).toBeSelected()
+  })
+
+  it("highlights To-Do while the to-do screen is focused", () => {
+    mockTabState.index = 2
+    render(<TabsLayout />)
+
+    expect(screen.getByRole("tab", { name: "To-Do" })).toBeSelected()
+    expect(screen.getByRole("tab", { name: "Home" })).not.toBeSelected()
+  })
+
+  it("navigates to the to-do screen from Home", () => {
+    render(<TabsLayout />)
+
+    fireEvent.press(screen.getByRole("tab", { name: "To-Do" }))
+
+    expect(mockNavigate).toHaveBeenCalledWith("to-do/index")
+  })
+
+  it("highlights Completed while the completed screen is focused", () => {
+    mockTabState.index = 3
+    render(<TabsLayout />)
+
+    expect(screen.getByRole("tab", { name: "Completed" })).toBeSelected()
+  })
+
+  it("navigates to the completed screen from Home", () => {
+    render(<TabsLayout />)
+
+    fireEvent.press(screen.getByRole("tab", { name: "Completed" }))
+
+    expect(mockNavigate).toHaveBeenCalledWith("completed/index")
   })
 
   it("navigates to browse from Home", () => {

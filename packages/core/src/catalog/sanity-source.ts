@@ -11,6 +11,7 @@ export type SanityClientConfig = {
 }
 
 const ACTIVITIES_QUERY = `*[_type == "activity" && defined(slug.current) && defined(title)]{
+  "id": _id,
   "slug": slug.current,
   title,
   "imageUrl": imageUrl.asset->url + "?w=800&fit=crop&auto=format",
@@ -21,6 +22,13 @@ const ACTIVITIES_QUERY = `*[_type == "activity" && defined(slug.current) && defi
   description,
   tips,
   instructions,
+  materials,
+  challenges[]{
+    "key": _key,
+    title,
+    instructions,
+    "inputs": inputs[]{ "key": _key, label, kind, required, maxLength, allowedHosts, accept },
+  },
 }`
 
 export function createSanityClient(config: SanityClientConfig): SanityClient {
