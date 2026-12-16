@@ -150,6 +150,7 @@ test("PUT the last challenge returns 409 when the attempt was replaced before co
   const res = await submit("publish", { answers: { link: "https://soundcloud.com/a" } })
 
   assert.equal(res.status, 409)
+  assert.equal(((await res.json()) as { code: string }).code, "attempt_replaced")
 })
 
 test("PUT an earlier challenge leaves the activity in progress", async () => {
@@ -211,8 +212,23 @@ test("PUT a challenge opened for a replaced attempt returns 409 without saving",
   })
 
   assert.equal(res.status, 409)
+  assert.equal(((await res.json()) as { code: string }).code, "attempt_replaced")
   assert.equal(saveChallengeSubmission.mock.callCount(), 0)
   assert.equal(completeActivity.mock.callCount(), 0)
+})
+
+test("PUT a challenge whose attempt was ended elsewhere reports it as replaced", async () => {
+  getActivityProgress.mock.mockImplementation(async () => ({
+    ...inProgress([]),
+    attemptId: "33333333-3333-4333-8333-333333333333",
+    status: "todo" as const,
+  }))
+
+  const res = await submit("hum", { answers: { recorded: true } })
+
+  assert.equal(res.status, 409)
+  assert.equal(((await res.json()) as { code: string }).code, "attempt_replaced")
+  assert.equal(saveChallengeSubmission.mock.callCount(), 0)
 })
 
 test("PUT a challenge with a required file input is rejected until uploads exist", async () => {
@@ -230,6 +246,7 @@ test("PUT a challenge returns 409 when the activity was restarted before the sav
   const res = await submit("review", { answers: { changes: "Slower chorus" } })
 
   assert.equal(res.status, 409)
+  assert.equal(((await res.json()) as { code: string }).code, "attempt_replaced")
   assert.equal(completeActivity.mock.callCount(), 0)
 })
 

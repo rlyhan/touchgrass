@@ -18,7 +18,7 @@ jest.mock("@/lib/challenges/api", () => ({
   fetchProgress: jest.fn(),
 }))
 
-jest.mock("@/lib/to-do/to-do-store", () => ({ markActivityCompleted: jest.fn() }))
+jest.mock("@/lib/to-do/to-do-store", () => ({ markActivityCompleted: jest.fn(), refreshTodoLists: jest.fn(() => Promise.resolve(true)) }))
 
 jest.mock("react-native-toast-message", () => ({ __esModule: true, default: { show: jest.fn() } }))
 
@@ -32,6 +32,7 @@ import * as TodoStore from "@/lib/to-do/to-do-store"
 import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 import type { Activity } from "@touchgrass/types"
 import * as ExpoRouter from "expo-router"
+import Toast from "react-native-toast-message"
 
 import ChallengePage from "@/app/(authed)/activities/[slug]/challenges/[challengeKey]"
 
@@ -257,6 +258,22 @@ describe("ChallengePage", () => {
       await act(async () => fireEvent.press(markComplete()))
 
       expect(screen.getByText("There was an error saving this challenge. Please try again later.")).toBeTruthy()
+    })
+
+    it("goes back to the activity when its attempt was replaced on another device", async () => {
+      mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record" })
+      mockGetCachedActivity.mockReturnValue(cookbook)
+      mockSubmitChallenge.mockRejectedValue(new ChallengesApi.AttemptReplacedError())
+      mockCanGoBack.mockReturnValue(true)
+      render(<ChallengePage />)
+      await act(async () => {})
+
+      await act(async () => fireEvent.press(markComplete()))
+
+      expect(Toast.show).toHaveBeenCalledWith(expect.objectContaining({ type: "info", text1: "This activity was updated on another device." }))
+      expect(TodoStore.refreshTodoLists).toHaveBeenCalled()
+      expect(mockBack).toHaveBeenCalled()
+      expect(screen.queryByText("There was an error saving this challenge. Please try again later.")).toBeNull()
     })
   })
 })

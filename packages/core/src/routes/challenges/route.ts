@@ -8,6 +8,8 @@ import type { ChallengeAnswers } from "../../db/schema/index.js"
 import { activityIdSchema } from "../to-do/schema.js"
 import { challengeKeySchema, challengeSubmissionSchema } from "./schema.js"
 
+const ATTEMPT_REPLACED = { error: "The activity was restarted since this challenge was opened", code: "attempt_replaced" }
+
 type GetActivityProgress = (authUserId: string, activityId: string) => Promise<ActivityProgress | null>
 
 function progressBody({ attemptId, status, submissions }: ActivityProgress) {
@@ -84,12 +86,12 @@ export function submitChallengeHandler({
         res.status(404).json({ error: "Profile not found" })
         return
       }
-      if (progress.status !== "in_progress" || !progress.userActivityId || !progress.attemptId) {
-        res.status(409).json({ error: "Start the activity before completing its challenges" })
+      if (progress.attemptId !== parsedBody.data.attemptId) {
+        res.status(409).json(ATTEMPT_REPLACED)
         return
       }
-      if (progress.attemptId !== parsedBody.data.attemptId) {
-        res.status(409).json({ error: "The activity was restarted since this challenge was opened" })
+      if (progress.status !== "in_progress" || !progress.userActivityId || !progress.attemptId) {
+        res.status(409).json({ error: "Start the activity before completing its challenges" })
         return
       }
       const completedKeys = new Set(progress.submissions.map((submission) => submission.challengeKey))
@@ -102,14 +104,14 @@ export function submitChallengeHandler({
       const answers = parsedBody.data.answers as ChallengeAnswers
       const saved = await saveChallengeSubmission(userActivityId, attemptId, parsedKey.data, answers)
       if (!saved) {
-        res.status(409).json({ error: "The activity was restarted; try again" })
+        res.status(409).json(ATTEMPT_REPLACED)
         return
       }
       completedKeys.add(parsedKey.data)
       if (challenges.every(({ key }) => completedKeys.has(key))) {
         const outcome = await completeActivity(userActivityId, attemptId, challenges)
         if (outcome === "replaced") {
-          res.status(409).json({ error: "The activity was restarted; try again" })
+          res.status(409).json(ATTEMPT_REPLACED)
           return
         }
       }

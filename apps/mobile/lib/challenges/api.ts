@@ -13,6 +13,8 @@ export class ChallengeAnswerError extends Error {
   }
 }
 
+export class AttemptReplacedError extends Error {}
+
 export type ActivityProgress = {
   attemptId: string | null
   status: "todo" | "in_progress" | "completed" | null
@@ -29,7 +31,7 @@ export async function fetchProgress(activityId: string): Promise<ActivityProgres
   return (await response.json()) as ActivityProgress
 }
 
-type ErrorBody = { error?: string; errors?: { path: (string | number)[]; message: string }[] }
+type ErrorBody = { error?: string; code?: string; errors?: { path: (string | number)[]; message: string }[] }
 
 export async function submitChallenge(
   activityId: string,
@@ -50,6 +52,7 @@ export async function submitChallenge(
   if (response.ok) return (await response.json()) as ActivityProgress
 
   const body = (await response.json().catch(() => ({}))) as ErrorBody
+  if (response.status === 409 && body.code === "attempt_replaced") throw new AttemptReplacedError(body.error)
   const [answerIssue] = body.errors ?? []
   if (response.status === 400 && answerIssue?.path[0] === "answers" && typeof answerIssue.path[1] === "string") {
     throw new ChallengeAnswerError(answerIssue.path[1], answerIssue.message)
