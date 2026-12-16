@@ -268,4 +268,22 @@ describe("to-do store", () => {
 
     expect(completed.result.current).toEqual([pedalboardId])
   })
+
+  it("keeps other activities' completions when a failed start restores its own", async () => {
+    mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [boxingId], completedList: [pedalboardId] })
+    const completed = renderHook(() => useCompletedList())
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
+    let rejectStart: (error: Error) => void = () => {}
+    mockRequestStartActivity.mockReturnValueOnce(new Promise((_, reject) => (rejectStart = reject)))
+
+    let started: Promise<boolean> = Promise.resolve(true)
+    act(() => {
+      started = startActivity(pedalboardId)
+    })
+    act(() => markActivityCompleted(boxingId))
+    await act(async () => rejectStart(new Error("network error")))
+
+    await expect(started).resolves.toBe(false)
+    expect(completed.result.current).toEqual([pedalboardId, boxingId])
+  })
 })

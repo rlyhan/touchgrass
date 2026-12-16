@@ -122,7 +122,7 @@ export async function startActivity(activityId: string): Promise<boolean> {
   mutationCount += 1
   const generation = clearCount
   const wasInTodoList = todoList.includes(activityId)
-  const previousCompletedList = completedList
+  const wasCompleted = completedList.includes(activityId)
 
   todoList = todoList.filter((id) => id !== activityId)
   inProgressList = [...inProgressList, activityId]
@@ -139,7 +139,7 @@ export async function startActivity(activityId: string): Promise<boolean> {
   } catch {
     if (generation !== clearCount) return false
     inProgressList = inProgressList.filter((id) => id !== activityId)
-    completedList = previousCompletedList
+    if (wasCompleted && !completedList.includes(activityId)) completedList = [activityId, ...completedList]
     setTodoList(wasInTodoList && !todoList.includes(activityId) ? [...todoList, activityId] : todoList)
     Toast.show({ type: "error", text1: START_FAILED_MESSAGE, visibilityTime: 5000 })
     return false
