@@ -8,7 +8,7 @@ import type { ChallengeAnswers } from "../../db/schema/index.js"
 import { activityIdSchema } from "../to-do/schema.js"
 import { challengeKeySchema, challengeSubmissionSchema } from "./schema.js"
 
-const ATTEMPT_REPLACED = { error: "The activity was restarted since this challenge was opened", code: "attempt_replaced" }
+const ATTEMPT_REPLACED = { error: "The activity changed since this challenge was opened", code: "attempt_replaced" }
 
 type GetActivityProgress = (authUserId: string, activityId: string) => Promise<ActivityProgress | null>
 
@@ -91,7 +91,7 @@ export function submitChallengeHandler({
         return
       }
       if (progress.status !== "in_progress" || !progress.userActivityId || !progress.attemptId) {
-        res.status(409).json({ error: "Start the activity before completing its challenges" })
+        res.status(409).json(ATTEMPT_REPLACED)
         return
       }
       const completedKeys = new Set(progress.submissions.map((submission) => submission.challengeKey))

@@ -171,6 +171,7 @@ test("PUT a challenge returns 409 once the activity is completed", async () => {
   const res = await submit("review", { answers: { changes: "Faster" } })
 
   assert.equal(res.status, 409)
+  assert.equal(((await res.json()) as { code: string }).code, "attempt_replaced")
   assert.equal(saveChallengeSubmission.mock.callCount(), 0)
 })
 
