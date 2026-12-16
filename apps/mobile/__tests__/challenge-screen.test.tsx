@@ -263,7 +263,7 @@ describe("ChallengePage", () => {
     it("goes back to the activity when its attempt was replaced on another device", async () => {
       mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "record" })
       mockGetCachedActivity.mockReturnValue(cookbook)
-      mockSubmitChallenge.mockRejectedValue(new ChallengesApi.AttemptReplacedError())
+      mockSubmitChallenge.mockRejectedValue(new ChallengesApi.StaleAttemptError())
       mockCanGoBack.mockReturnValue(true)
       render(<ChallengePage />)
       await act(async () => {})

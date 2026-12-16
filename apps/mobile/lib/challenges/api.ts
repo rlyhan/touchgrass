@@ -13,7 +13,7 @@ export class ChallengeAnswerError extends Error {
   }
 }
 
-export class AttemptReplacedError extends Error {}
+export class StaleAttemptError extends Error {}
 
 export type ActivityProgress = {
   attemptId: string | null
@@ -52,7 +52,7 @@ export async function submitChallenge(
   if (response.ok) return (await response.json()) as ActivityProgress
 
   const body = (await response.json().catch(() => ({}))) as ErrorBody
-  if (response.status === 409 && body.code === "attempt_replaced") throw new AttemptReplacedError(body.error)
+  if (response.status === 409 && body.code === "attempt_stale") throw new StaleAttemptError(body.error)
   const [answerIssue] = body.errors ?? []
   if (response.status === 400 && answerIssue?.path[0] === "answers" && typeof answerIssue.path[1] === "string") {
     throw new ChallengeAnswerError(answerIssue.path[1], answerIssue.message)

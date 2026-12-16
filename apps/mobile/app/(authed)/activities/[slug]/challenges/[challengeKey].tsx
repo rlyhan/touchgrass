@@ -8,7 +8,7 @@ import Toast from "react-native-toast-message"
 import { ChallengeInputField } from "@/components/activities/challenge-input-field"
 import { PrimaryButton } from "@/components/ui/primary-button"
 import { UnauthenticatedError } from "@/lib/auth/errors"
-import { AttemptReplacedError, ChallengeAnswerError, fetchProgress, submitChallenge, type ChallengeAnswers } from "@/lib/challenges/api"
+import { ChallengeAnswerError, fetchProgress, StaleAttemptError, submitChallenge, type ChallengeAnswers } from "@/lib/challenges/api"
 import { fetchActivityBySlug, getCachedActivity } from "@/lib/recommendations/api"
 import { colors } from "@/lib/theme/colors"
 import { markActivityCompleted, refreshTodoLists } from "@/lib/to-do/to-do-store"
@@ -17,7 +17,7 @@ import type { Activity, ChallengeInput } from "@touchgrass/types"
 type ActivityStatus = "loading" | "ready" | "not-found" | "error"
 
 const SAVE_FAILED_MESSAGE = "There was an error saving this challenge. Please try again later."
-const ATTEMPT_REPLACED_MESSAGE = "This activity was updated on another device."
+const ATTEMPT_STALE_MESSAGE = "This activity was updated on another device."
 
 function isAnswered(input: ChallengeInput, value: string | boolean | undefined) {
   if (!input.required) return true
@@ -127,8 +127,8 @@ export default function ChallengePage() {
         router.replace("/sign-in" as Href)
         return
       }
-      if (err instanceof AttemptReplacedError) {
-        Toast.show({ type: "info", text1: ATTEMPT_REPLACED_MESSAGE, visibilityTime: 4000 })
+      if (err instanceof StaleAttemptError) {
+        Toast.show({ type: "info", text1: ATTEMPT_STALE_MESSAGE, visibilityTime: 4000 })
         void refreshTodoLists()
         handleBack()
         return
