@@ -26,6 +26,8 @@ let completedList: readonly string[] = []
 let loadState: "idle" | "loading" | "loaded" = "idle"
 // Bumped on logout so a request started for the previous user doesn't write into the store.
 let clearCount = 0
+// Bumped by every local mutation so an initial load that raced one is refetched instead of applied.
+let mutationCount = 0
 const listeners = new Set<() => void>()
 
 function notify() {
@@ -64,9 +66,15 @@ function loadTodoListIfMissing() {
   if (loadState !== "idle") return
   loadState = "loading"
   const generation = clearCount
+  const mutationsAtStart = mutationCount
   fetchActivityLists()
     .then((lists) => {
       if (generation !== clearCount) return
+      if (mutationsAtStart !== mutationCount) {
+        loadState = "idle"
+        loadTodoListIfMissing()
+        return
+      }
       loadState = "loaded"
       inProgressList = lists.inProgressList
       completedList = lists.completedList
@@ -91,6 +99,7 @@ export function refreshTodoLists(): void {
 
 export async function toggleTodoListItem(activityId: string): Promise<void> {
   if (inProgressList.includes(activityId)) return
+  mutationCount += 1
   const generation = clearCount
   const wasInList = todoList.includes(activityId)
   const withoutActivity = () => todoList.filter((id) => id !== activityId)
@@ -110,6 +119,7 @@ export async function toggleTodoListItem(activityId: string): Promise<void> {
 
 export async function startActivity(activityId: string): Promise<boolean> {
   if (inProgressList.includes(activityId)) return true
+  mutationCount += 1
   const generation = clearCount
   const wasInTodoList = todoList.includes(activityId)
   const previousCompletedList = completedList
@@ -136,6 +146,7 @@ export async function startActivity(activityId: string): Promise<boolean> {
 
 export async function resetActivity(activityId: string): Promise<void> {
   if (!inProgressList.includes(activityId)) return
+  mutationCount += 1
   const generation = clearCount
 
   inProgressList = inProgressList.filter((id) => id !== activityId)
@@ -161,6 +172,7 @@ export async function resetActivity(activityId: string): Promise<void> {
 
 // The server completes an activity when its last challenge is saved; this mirrors that locally.
 export function markActivityCompleted(activityId: string): void {
+  mutationCount += 1
   inProgressList = inProgressList.filter((id) => id !== activityId)
   completedList = [activityId, ...completedList.filter((id) => id !== activityId)]
   notify()
