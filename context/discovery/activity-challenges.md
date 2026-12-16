@@ -158,7 +158,7 @@ The three pills on the To-do tab map directly to `status`:
 | In progress | `status = 'in_progress'` | Continue; the list icon is replaced by an "In progress" pill; End challenges (with a reset warning) |
 | Completed (n) | `status = 'completed'` | View submissions, Do it again |
 
-A migration copies each profile's `todo_list` array into `todo` rows, and a later migration drops the column once no deployed client reads it. `GET /profile` currently returns `todoList`. Keep returning it, derived from `todo` and `in_progress` rows, so existing clients keep working.
+A migration copies each profile's `todo_list` array into `todo` rows, and a later migration in the same release drops the column. That is safe only because `todo_list` reached QA but never production, so no production API reads it. This holds only if `qa` isn't merged to `main` until this branch is in `qa`; otherwise production gets the column alone and the drop must move to a later release. `GET /profile` currently returns `todoList`. Keep returning it, derived from `todo` and `in_progress` rows, so existing clients keep working.
 
 ### Lifecycle and server rules
 - **Add to to-do**: `PUT /profile/to-do/:activityId` creates a `todo` row. It does nothing if a `todo` or `in_progress` row exists. A `completed` row doesn't block it.
