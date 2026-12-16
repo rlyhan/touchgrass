@@ -63,6 +63,7 @@ export default function ActivityDetailPage() {
   const [confirming, setConfirming] = useState<"end" | "again" | null>(null)
   const [completedKeys, setCompletedKeys] = useState<string[]>([])
   const [completed, setCompleted] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const [progressStatus, setProgressStatus] = useState<"loading" | "ready" | "error">("loading")
   useLoadRecommendationsIfMissing()
 
@@ -139,7 +140,7 @@ export default function ActivityDetailPage() {
   useFocusEffect(loadProgress)
 
   async function handleDoAgain() {
-    if (!activityId) return
+    if (!activityId || resetting) return
     setConfirming(null)
     setCompletedKeys([])
     setCompleted(false)
@@ -208,7 +209,7 @@ export default function ActivityDetailPage() {
           inTodoList={todoList.includes(activity.id)}
           inProgress={inProgressList.includes(activity.id)}
           onTodoPress={
-            completed || (!started && completedList.includes(activity.id))
+            resetting || completed || (!started && completedList.includes(activity.id))
               ? undefined
               : () => toggleTodoListItem(activity.id)
           }
@@ -273,7 +274,7 @@ export default function ActivityDetailPage() {
             completedKeys={completedKeys}
             completed={completed}
             onChallengePress={async (challengeKey) => {
-              if (progressStatus !== "ready") return
+              if (progressStatus !== "ready" || resetting) return
               if (!started && completedKeys.length > 0) {
                 setConfirming("again")
                 return
@@ -298,6 +299,7 @@ export default function ActivityDetailPage() {
         {completed && !started ? (
           <Pressable
             onPress={() => setConfirming("again")}
+            disabled={resetting}
             accessibilityRole="button"
             accessibilityLabel="Do this challenge again"
             className="mt-6 h-12 items-center justify-center rounded-2xl border border-emerald-200 bg-white active:bg-emerald-50"
@@ -309,6 +311,7 @@ export default function ActivityDetailPage() {
         {started ? (
           <Pressable
             onPress={() => setConfirming("end")}
+            disabled={resetting}
             accessibilityRole="button"
             accessibilityLabel="End challenges"
             className="mt-6 h-12 items-center justify-center rounded-2xl border border-red-200 bg-white active:bg-red-50"
@@ -369,7 +372,8 @@ export default function ActivityDetailPage() {
         confirmLabel="End challenges"
         onConfirm={() => {
           setConfirming(null)
-          resetActivity(activity.id)
+          setResetting(true)
+          resetActivity(activity.id).finally(() => setResetting(false))
         }}
         onCancel={() => setConfirming(null)}
       />
