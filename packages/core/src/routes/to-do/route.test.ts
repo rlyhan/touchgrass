@@ -200,15 +200,28 @@ test("POST /profile/activities/:activityId/start returns 401 when there is no se
 })
 
 test("POST /profile/activities/:activityId/reset puts the activity back on the to-do list", async () => {
-  resetActivity.mock.mockImplementation(async () =>
-    makeProfile({ todoList: [stargazing.id], inProgressList: [] }),
-  )
+  resetActivity.mock.mockImplementation(async () => ({
+    profile: makeProfile({ todoList: [stargazing.id], inProgressList: [] }),
+    reset: true,
+  }))
 
   const res = await fetch(`${api.baseUrl}/profile/activities/${stargazing.id}/reset`, { method: "POST" })
 
   assert.equal(res.status, 200)
-  assert.deepEqual(await res.json(), { todoList: [stargazing.id], inProgressList: [] })
+  assert.deepEqual(await res.json(), { todoList: [stargazing.id], inProgressList: [], reset: true })
   assert.deepEqual(resetActivity.mock.calls[0]?.arguments, [AUTH_USER_ID, stargazing.id])
+})
+
+test("POST /profile/activities/:activityId/reset reports when nothing was reset", async () => {
+  resetActivity.mock.mockImplementation(async () => ({
+    profile: makeProfile({ completedList: [stargazing.id] }),
+    reset: false,
+  }))
+
+  const res = await fetch(`${api.baseUrl}/profile/activities/${stargazing.id}/reset`, { method: "POST" })
+
+  assert.equal(res.status, 200)
+  assert.deepEqual(await res.json(), { todoList: [], inProgressList: [], reset: false })
 })
 
 test("POST /profile/activities/:activityId/reset returns 400 for a malformed ID", async () => {

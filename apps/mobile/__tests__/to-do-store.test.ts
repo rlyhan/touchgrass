@@ -178,13 +178,28 @@ describe("to-do store", () => {
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [boxingId], inProgressList: [pedalboardId] })
     await act(async () => startActivity(pedalboardId))
-    mockRequestResetActivity.mockResolvedValueOnce({ todoList: [boxingId, pedalboardId], inProgressList: [] })
+    mockRequestResetActivity.mockResolvedValueOnce({ todoList: [boxingId, pedalboardId], inProgressList: [], reset: true })
 
     await act(async () => resetActivity(pedalboardId))
 
     expect(mockRequestResetActivity).toHaveBeenCalledWith(pedalboardId)
     expect(result.current).toEqual([boxingId, pedalboardId])
     expect(inProgress.result.current).toEqual([])
+  })
+
+  it("re-syncs the lists instead of resetting when the server did not reset the activity", async () => {
+    await renderLoadedTodoList([])
+    const inProgress = renderHook(() => useInProgressList())
+    const completed = renderHook(() => useCompletedList())
+    mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
+    await act(async () => startActivity(pedalboardId))
+    mockRequestResetActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [], reset: false })
+    mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [], completedList: [pedalboardId] })
+
+    await act(async () => resetActivity(pedalboardId))
+
+    expect(inProgress.result.current).toEqual([])
+    expect(completed.result.current).toEqual([pedalboardId])
   })
 
   it("keeps the activity in progress and shows an error when resetting fails", async () => {

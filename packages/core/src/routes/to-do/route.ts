@@ -125,7 +125,7 @@ export function startActivityHandler({ startActivity, getSessionUserId, getActiv
 }
 
 export type ResetActivityDeps = SessionDeps & {
-  resetActivity: UpdateTodo
+  resetActivity: (authUserId: string, activityId: string) => Promise<{ profile: Profile; reset: boolean } | null>
 }
 
 export function resetActivityHandler({ resetActivity, getSessionUserId }: ResetActivityDeps) {
@@ -138,11 +138,15 @@ export function resetActivityHandler({ resetActivity, getSessionUserId }: ResetA
       return
     }
 
-    const profile = await resetActivity(authUserId, parsedId.data)
-    if (!profile) {
+    const result = await resetActivity(authUserId, parsedId.data)
+    if (!result) {
       res.status(404).json({ error: "Profile not found" })
       return
     }
-    res.status(200).json({ todoList: profile.todoList, inProgressList: profile.inProgressList })
+    res.status(200).json({
+      todoList: result.profile.todoList,
+      inProgressList: result.profile.inProgressList,
+      reset: result.reset,
+    })
   })
 }

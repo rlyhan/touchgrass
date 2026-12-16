@@ -17,6 +17,7 @@ const ADD_FAILED_MESSAGE = "There was an error adding this activity to your To-D
 const REMOVE_FAILED_MESSAGE = "There was an error removing this activity from your To-Do list. Please try again later."
 const START_FAILED_MESSAGE = "There was an error starting this activity. Please try again later."
 const RESET_MESSAGE = "Challenges ended. The activity is back on your To-Do list."
+const RESET_SKIPPED_MESSAGE = "This activity has already been updated."
 const RESET_FAILED_MESSAGE = "There was an error ending the challenges. Please try again later."
 
 let todoList: readonly string[] = []
@@ -140,6 +141,11 @@ export async function resetActivity(activityId: string): Promise<void> {
   try {
     const saved = await requestResetActivity(activityId)
     if (generation !== clearCount) return
+    if (!saved.reset) {
+      refreshTodoLists()
+      Toast.show({ type: "info", text1: RESET_SKIPPED_MESSAGE, visibilityTime: 3000 })
+      return
+    }
     inProgressList = saved.inProgressList
     setTodoList(saved.todoList)
     Toast.show({ type: "info", text1: RESET_MESSAGE, visibilityTime: 3000 })

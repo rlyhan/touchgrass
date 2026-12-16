@@ -151,7 +151,7 @@ export async function startActivity(
 
 export async function resetActivity(
   authUserId: string, activityId: string
-): Promise<Profile | null> {
+): Promise<{ profile: Profile; reset: boolean } | null> {
   const ownedInProgress = and(
     eq(userActivities.activityId, activityId),
     eq(userActivities.status, "in_progress"),
@@ -160,8 +160,13 @@ export async function resetActivity(
       db.select({ id: profiles.id }).from(profiles).where(eq(profiles.authUserId, authUserId)),
     ),
   )
-  await db.update(userActivities).set({ status: "todo", startedAt: null, submissions: {}, attemptId: sql`gen_random_uuid()` }).where(ownedInProgress)
-  return getProfileByAuthUserId(authUserId)
+  const resetRows = await db
+    .update(userActivities)
+    .set({ status: "todo", startedAt: null, submissions: {}, attemptId: sql`gen_random_uuid()` })
+    .where(ownedInProgress)
+    .returning({ id: userActivities.id })
+  const profile = await getProfileByAuthUserId(authUserId)
+  return profile && { profile, reset: resetRows.length > 0 }
 }
 
 export type ActivityProgress = {
