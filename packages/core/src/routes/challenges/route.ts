@@ -43,7 +43,7 @@ export type SubmitChallengeDeps = SessionDeps & {
   getActivitiesByIds: (ids: string[]) => Promise<Activity[]>
   getActivityProgress: GetActivityProgress
   saveChallengeSubmission: (userActivityId: string, attemptId: string, challengeKey: string, answers: ChallengeAnswers) => Promise<boolean>
-  completeActivity: (userActivityId: string, attemptId: string, challenges: NonNullable<Activity["challenges"]>) => Promise<CompleteActivityOutcome>
+  completeActivity: (userActivityId: string, attemptId: string, title: string, challenges: NonNullable<Activity["challenges"]>) => Promise<CompleteActivityOutcome>
 }
 
 export function submitChallengeHandler({
@@ -68,7 +68,7 @@ export function submitChallengeHandler({
       const challenges = activity?.challenges ?? []
       const index = challenges.findIndex((challenge) => challenge.key === parsedKey.data)
       const challenge = challenges[index]
-      if (!challenge) {
+      if (!activity || !challenge) {
         res.status(404).json({ error: "Challenge not found" })
         return
       }
@@ -109,7 +109,7 @@ export function submitChallengeHandler({
       }
       completedKeys.add(parsedKey.data)
       if (challenges.every(({ key }) => completedKeys.has(key))) {
-        const outcome = await completeActivity(userActivityId, attemptId, challenges)
+        const outcome = await completeActivity(userActivityId, attemptId, activity.title, challenges)
         if (outcome === "replaced") {
           res.status(409).json(ATTEMPT_STALE)
           return

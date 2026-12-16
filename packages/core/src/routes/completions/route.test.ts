@@ -53,8 +53,10 @@ const mocks = createMocks({
 const { getActivityCompletions, getSessionUserId } = mocks
 const api = setupTestApp(mocks)
 
-function completion(activityId: string, completedAt: string, submissions: ActivityCompletion["submissions"] = []) {
-  return { activityId, completedAt: new Date(completedAt), submissions }
+function completion(
+  activityId: string, completedAt: string, submissions: ActivityCompletion["submissions"] = [], title: string | null = null,
+) {
+  return { activityId, completedAt: new Date(completedAt), submissions, title }
 }
 
 type CompletionsBody = {
@@ -108,6 +110,32 @@ test("GET /profile/completions keeps completions whose activity is no longer in 
     ],
   })
   assert.equal(body.activities[1]?.title, screenplay.title)
+})
+
+test("GET /profile/completions titles an activity missing from the catalog with its newest saved title", async () => {
+  getActivityCompletions.mock.mockImplementation(async () => [
+    completion("activity-renamed", "2026-12-05T00:00:00Z", [], null),
+    completion("activity-renamed", "2026-12-03T00:00:00Z", [], "Bake Sourdough"),
+    completion("activity-renamed", "2026-12-01T00:00:00Z", [], "Bake Bread"),
+  ])
+
+  const res = await fetch(`${api.baseUrl}/profile/completions`)
+
+  assert.equal(res.status, 200)
+  const body = (await res.json()) as CompletionsBody
+  assert.equal(body.activities[0]?.title, "Bake Sourdough")
+})
+
+test("GET /profile/completions prefers the catalog title over a saved one", async () => {
+  getActivityCompletions.mock.mockImplementation(async () => [
+    completion(screenplay.id, "2026-12-03T00:00:00Z", [], "Old Screenplay Title"),
+  ])
+
+  const res = await fetch(`${api.baseUrl}/profile/completions`)
+
+  assert.equal(res.status, 200)
+  const body = (await res.json()) as CompletionsBody
+  assert.equal(body.activities[0]?.title, screenplay.title)
 })
 
 test("GET /profile/completions lists each saved text answer with its label", async () => {

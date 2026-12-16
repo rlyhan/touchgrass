@@ -140,7 +140,7 @@ test("PUT the last challenge completes the activity", async () => {
   const res = await submit("publish", { answers: { link: "https://soundcloud.com/a" } })
 
   assert.equal(res.status, 200)
-  assert.deepEqual(completeActivity.mock.calls[0]?.arguments, [USER_ACTIVITY_ID, ATTEMPT_ID, song.challenges])
+  assert.deepEqual(completeActivity.mock.calls[0]?.arguments, [USER_ACTIVITY_ID, ATTEMPT_ID, song.title, song.challenges])
 })
 
 test("PUT the last challenge returns 409 when the attempt was replaced before completion", async () => {

@@ -32,10 +32,12 @@ export function getCompletionsHandler({ getActivityCompletions, getActivitiesByI
       byActivity.set(completion.activityId, [...(byActivity.get(completion.activityId) ?? []), completion])
     }
     const catalog = await getActivitiesByIds([...byActivity.keys()])
-    // The catalog can lose an activity (unpublished, re-keyed, or Sanity down), but the history is still the user's.
+    // The catalog can lose an activity (unpublished, re-keyed, or Sanity down), so fall back to the newest saved title.
     const activities = [...byActivity].map(([id, activityCompletions]) => ({
       id,
-      title: catalog.find((candidate) => candidate.id === id)?.title ?? null,
+      title: catalog.find((candidate) => candidate.id === id)?.title
+        ?? activityCompletions.find((completion) => completion.title)?.title
+        ?? null,
       count: activityCompletions.length,
       completions: activityCompletions.map((completion) => completionBody(completion)),
     }))

@@ -229,7 +229,7 @@ export async function saveChallengeSubmission(
 export type CompleteActivityOutcome = "completed" | "replaced"
 
 export async function completeActivity(
-  userActivityId: string, attemptId: string, challenges: NonNullable<Activity["challenges"]>
+  userActivityId: string, attemptId: string, title: string, challenges: NonNullable<Activity["challenges"]>
 ): Promise<CompleteActivityOutcome> {
   const completed = db.$with("completed").as(
     db
@@ -260,6 +260,7 @@ export async function completeActivity(
         userActivityId: completed.id,
         completedAt: sql`now()`.as("completed_at"),
         submissions: snapshot.as("submissions"),
+        title: sql`${title}`.as("title"),
       })
       .from(completed),
   ).returning({ id: activityCompletions.id })
@@ -278,7 +279,7 @@ export async function completeActivity(
   return row ? "completed" : "replaced"
 }
 
-export type ActivityCompletion = { activityId: string; completedAt: Date; submissions: CompletionSnapshot }
+export type ActivityCompletion = { activityId: string; completedAt: Date; submissions: CompletionSnapshot; title: string | null }
 
 export async function getActivityCompletions(authUserId: string): Promise<ActivityCompletion[] | null> {
   const [profile] = await db
@@ -293,6 +294,7 @@ export async function getActivityCompletions(authUserId: string): Promise<Activi
       activityId: userActivities.activityId,
       completedAt: activityCompletions.completedAt,
       submissions: activityCompletions.submissions,
+      title: activityCompletions.title,
     })
     .from(activityCompletions)
     .innerJoin(userActivities, eq(activityCompletions.userActivityId, userActivities.id))
