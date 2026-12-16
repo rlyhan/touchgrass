@@ -142,6 +142,15 @@ test("PUT the last challenge completes the activity", async () => {
   assert.deepEqual(completeActivity.mock.calls[0]?.arguments, [USER_ACTIVITY_ID, ATTEMPT_ID, song.challenges])
 })
 
+test("PUT the last challenge returns 409 when the attempt was replaced before completion", async () => {
+  getActivityProgress.mock.mockImplementation(async () => inProgress(["hum", "review"]))
+  completeActivity.mock.mockImplementationOnce(async () => "replaced" as const)
+
+  const res = await submit("publish", { answers: { link: "https://soundcloud.com/a" } })
+
+  assert.equal(res.status, 409)
+})
+
 test("PUT an earlier challenge leaves the activity in progress", async () => {
   getActivityProgress.mock.mockImplementation(async () => inProgress(["hum"]))
 

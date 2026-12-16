@@ -3,7 +3,7 @@ import type { Request, Response } from "express"
 import type { Activity } from "@touchgrass/types"
 
 import { requireUser, type SessionDeps } from "../../auth/require-user.js"
-import type { ActivityProgress } from "../../db/queries.js"
+import type { ActivityProgress, CompleteActivityOutcome } from "../../db/queries.js"
 import type { ChallengeAnswers } from "../../db/schema/index.js"
 import { activityIdSchema } from "../to-do/schema.js"
 import { challengeKeySchema, challengeSubmissionSchema } from "./schema.js"
@@ -41,7 +41,7 @@ export type SubmitChallengeDeps = SessionDeps & {
   getActivitiesByIds: (ids: string[]) => Promise<Activity[]>
   getActivityProgress: GetActivityProgress
   saveChallengeSubmission: (userActivityId: string, attemptId: string, challengeKey: string, answers: ChallengeAnswers) => Promise<boolean>
-  completeActivity: (userActivityId: string, attemptId: string, challenges: NonNullable<Activity["challenges"]>) => Promise<void>
+  completeActivity: (userActivityId: string, attemptId: string, challenges: NonNullable<Activity["challenges"]>) => Promise<CompleteActivityOutcome>
 }
 
 export function submitChallengeHandler({
@@ -103,7 +103,11 @@ export function submitChallengeHandler({
       }
       completedKeys.add(parsedKey.data)
       if (challenges.every(({ key }) => completedKeys.has(key))) {
-        await completeActivity(userActivityId, attemptId, challenges)
+        const outcome = await completeActivity(userActivityId, attemptId, challenges)
+        if (outcome === "replaced") {
+          res.status(409).json({ error: "The activity was restarted; try again" })
+          return
+        }
       }
       const latest = await getActivityProgress(authUserId, parsedId.data)
       res.status(200).json(progressBody(latest ?? progress))

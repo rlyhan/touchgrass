@@ -225,9 +225,11 @@ export async function saveChallengeSubmission(
   return saved.length > 0
 }
 
+export type CompleteActivityOutcome = "completed" | "replaced"
+
 export async function completeActivity(
   userActivityId: string, attemptId: string, challenges: NonNullable<Activity["challenges"]>
-): Promise<void> {
+): Promise<CompleteActivityOutcome> {
   const completed = db.$with("completed").as(
     db
       .update(userActivities)
@@ -250,7 +252,7 @@ export async function completeActivity(
     cross join lateral jsonb_array_elements(c.ch -> 'inputs') with ordinality as i(inp, ord)
     where jsonb_exists(${completed.submissions} -> (c.ch ->> 'key') -> 'answers', i.inp ->> 'key')
   ), '[]'::jsonb)`
-  await db.with(completed).insert(activityCompletions).select(
+  const inserted = await db.with(completed).insert(activityCompletions).select(
     db
       .select({
         id: sql`gen_random_uuid()`.as("id"),
@@ -259,7 +261,20 @@ export async function completeActivity(
         submissions: snapshot.as("submissions"),
       })
       .from(completed),
-  )
+  ).returning({ id: activityCompletions.id })
+  if (inserted.length > 0) return "completed"
+
+  // Nothing was completed here: a concurrent request for the same attempt may have beaten us to it.
+  const [row] = await db
+    .select({ id: userActivities.id })
+    .from(userActivities)
+    .where(and(
+      eq(userActivities.id, userActivityId),
+      eq(userActivities.attemptId, attemptId),
+      eq(userActivities.status, "completed"),
+    ))
+    .limit(1)
+  return row ? "completed" : "replaced"
 }
 
 export type ActivityCompletion = { activityId: string; completedAt: Date; submissions: CompletionSnapshot }
