@@ -139,11 +139,7 @@ test("PUT the last challenge completes the activity", async () => {
   const res = await submit("publish", { answers: { link: "https://soundcloud.com/a" } })
 
   assert.equal(res.status, 200)
-  assert.deepEqual(completeActivity.mock.calls[0]?.arguments, [
-    USER_ACTIVITY_ID,
-    ATTEMPT_ID,
-    [{ challengeKey: "publish", inputKey: "link", label: "SoundCloud link", value: "https://soundcloud.com/a" }],
-  ])
+  assert.deepEqual(completeActivity.mock.calls[0]?.arguments, [USER_ACTIVITY_ID, ATTEMPT_ID, song.challenges])
 })
 
 test("PUT an earlier challenge leaves the activity in progress", async () => {

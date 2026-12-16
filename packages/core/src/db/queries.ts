@@ -1,5 +1,7 @@
 import { and, desc, eq, getTableColumns, inArray, isNotNull, isNull, sql } from "drizzle-orm"
 
+import type { Activity } from "@touchgrass/types"
+
 import { bfasScoresSchema } from "./validation.js"
 import { db } from "./client.js"
 import {
@@ -224,7 +226,7 @@ export async function saveChallengeSubmission(
 }
 
 export async function completeActivity(
-  userActivityId: string, attemptId: string, snapshot: CompletionSnapshot
+  userActivityId: string, attemptId: string, challenges: NonNullable<Activity["challenges"]>
 ): Promise<void> {
   const completed = db.$with("completed").as(
     db
@@ -235,15 +237,26 @@ export async function completeActivity(
         eq(userActivities.attemptId, attemptId),
         eq(userActivities.status, "in_progress"),
       ))
-      .returning({ id: userActivities.id }),
+      .returning({ id: userActivities.id, submissions: userActivities.submissions }),
   )
+  // The snapshot is built in SQL from the answers on the row being completed, so it can't use stale reads.
+  const challengeLabels = JSON.stringify(challenges.map(({ key, inputs }) => ({ key, inputs: inputs.map(({ key, label }) => ({ key, label })) })))
+  const snapshot = sql<CompletionSnapshot>`coalesce((
+    select jsonb_agg(
+      jsonb_build_object('challengeKey', c.ch ->> 'key', 'inputKey', i.inp ->> 'key', 'label', i.inp ->> 'label', 'value', ${completed.submissions} -> (c.ch ->> 'key') -> 'answers' -> (i.inp ->> 'key'))
+      order by c.ord, i.ord
+    )
+    from jsonb_array_elements(${challengeLabels}::jsonb) with ordinality as c(ch, ord)
+    cross join lateral jsonb_array_elements(c.ch -> 'inputs') with ordinality as i(inp, ord)
+    where jsonb_exists(${completed.submissions} -> (c.ch ->> 'key') -> 'answers', i.inp ->> 'key')
+  ), '[]'::jsonb)`
   await db.with(completed).insert(activityCompletions).select(
     db
       .select({
         id: sql`gen_random_uuid()`.as("id"),
         userActivityId: completed.id,
         completedAt: sql`now()`.as("completed_at"),
-        submissions: sql<CompletionSnapshot>`${JSON.stringify(snapshot)}::jsonb`.as("submissions"),
+        submissions: snapshot.as("submissions"),
       })
       .from(completed),
   )
