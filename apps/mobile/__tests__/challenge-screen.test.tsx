@@ -159,10 +159,11 @@ describe("ChallengePage", () => {
       return screen.getByRole("button", { name: "Mark complete" })
     }
 
-    it("is disabled until every required input is answered", () => {
+    it("is disabled until every required input is answered", async () => {
       mockUseLocalSearchParams.mockReturnValue({ slug: cookbook.slug, challengeKey: "set-up-book" })
       mockGetCachedActivity.mockReturnValue(cookbook)
       render(<ChallengePage />)
+      await act(async () => {})
 
       expect(markComplete().props.accessibilityState).toEqual({ disabled: true })
       fireEvent.changeText(screen.getByLabelText("What is your cookbook called?"), "   ")
@@ -177,6 +178,7 @@ describe("ChallengePage", () => {
       mockSubmitChallenge.mockResolvedValue({ status: "in_progress", submissions: [] })
       mockCanGoBack.mockReturnValue(true)
       render(<ChallengePage />)
+      await act(async () => {})
 
       fireEvent.press(screen.getByRole("checkbox", { name: "I've recorded my song with lyrics" }))
       await act(async () => fireEvent.press(markComplete()))
@@ -191,6 +193,7 @@ describe("ChallengePage", () => {
       mockGetCachedActivity.mockReturnValue(cookbook)
       mockSubmitChallenge.mockResolvedValue({ status: "completed", submissions: [] })
       render(<ChallengePage />)
+      await act(async () => {})
 
       await act(async () => fireEvent.press(markComplete()))
 
@@ -202,6 +205,7 @@ describe("ChallengePage", () => {
       mockGetCachedActivity.mockReturnValue(cookbook)
       mockSubmitChallenge.mockResolvedValue({ status: "in_progress", submissions: [] })
       render(<ChallengePage />)
+      await act(async () => {})
 
       await act(async () => fireEvent.press(markComplete()))
 
@@ -213,6 +217,7 @@ describe("ChallengePage", () => {
       mockGetCachedActivity.mockReturnValue(cookbook)
       mockSubmitChallenge.mockRejectedValue(new ChallengesApi.ChallengeAnswerError("link", "must be an http or https link"))
       render(<ChallengePage />)
+      await act(async () => {})
 
       fireEvent.changeText(screen.getByLabelText("What would you change?"), "Less salt")
       fireEvent.changeText(screen.getByLabelText("SoundCloud link"), "soundcloud")
@@ -245,6 +250,7 @@ describe("ChallengePage", () => {
       mockGetCachedActivity.mockReturnValue(cookbook)
       mockSubmitChallenge.mockRejectedValue(new Error("network error"))
       render(<ChallengePage />)
+      await act(async () => {})
 
       await act(async () => fireEvent.press(markComplete()))
 
