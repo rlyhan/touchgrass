@@ -32,6 +32,7 @@ function urlSchema(input: ChallengeInput) {
     .refine(
       (value) => {
         if (!input.allowedHosts?.length) return true
+        if (!URL.canParse(value)) return false
         const host = new URL(value).hostname
         return input.allowedHosts.some((allowed) => host === allowed || host.endsWith(`.${allowed}`))
       },

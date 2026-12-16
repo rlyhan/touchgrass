@@ -176,6 +176,7 @@ test("PUT a challenge rejects invalid answers", async () => {
     ["review", { answers: { changes: "   " } }],
     ["publish", { answers: { link: "https://example.com/song" } }],
     ["publish", { answers: { link: "javascript:alert(1)" } }],
+    ["publish", { answers: { link: "https://" } }],
     ["publish", { answers: { link: "https://soundcloud.com/a", cover: "photo.jpg" } }],
   ]
 
