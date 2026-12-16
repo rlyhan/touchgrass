@@ -226,26 +226,27 @@ export async function saveChallengeSubmission(
 export async function completeActivity(
   userActivityId: string, attemptId: string, snapshot: CompletionSnapshot
 ): Promise<void> {
-  const inProgressRow = and(
-    eq(userActivities.id, userActivityId),
-    eq(userActivities.attemptId, attemptId),
-    eq(userActivities.status, "in_progress"),
+  const completed = db.$with("completed").as(
+    db
+      .update(userActivities)
+      .set({ status: "completed", completedAt: sql`now()` })
+      .where(and(
+        eq(userActivities.id, userActivityId),
+        eq(userActivities.attemptId, attemptId),
+        eq(userActivities.status, "in_progress"),
+      ))
+      .returning({ id: userActivities.id }),
   )
-  // The completion is recorded first because the update below takes the row out of in_progress.
-  await db.batch([
-    db.insert(activityCompletions).select(
-      db
-        .select({
-          id: sql`gen_random_uuid()`.as("id"),
-          userActivityId: userActivities.id,
-          completedAt: sql`now()`.as("completed_at"),
-          submissions: sql<CompletionSnapshot>`${JSON.stringify(snapshot)}::jsonb`.as("submissions"),
-        })
-        .from(userActivities)
-        .where(inProgressRow),
-    ),
-    db.update(userActivities).set({ status: "completed", completedAt: sql`now()` }).where(inProgressRow),
-  ])
+  await db.with(completed).insert(activityCompletions).select(
+    db
+      .select({
+        id: sql`gen_random_uuid()`.as("id"),
+        userActivityId: completed.id,
+        completedAt: sql`now()`.as("completed_at"),
+        submissions: sql<CompletionSnapshot>`${JSON.stringify(snapshot)}::jsonb`.as("submissions"),
+      })
+      .from(completed),
+  )
 }
 
 export type ActivityCompletion = { activityId: string; completedAt: Date; submissions: CompletionSnapshot }
