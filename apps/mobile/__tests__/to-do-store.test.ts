@@ -239,6 +239,25 @@ describe("to-do store", () => {
     expect(completed.result.current).toEqual([])
   })
 
+  it("keeps an activity completed when its start response arrives after it was completed", async () => {
+    await renderLoadedTodoList([pedalboardId])
+    const inProgress = renderHook(() => useInProgressList())
+    const completed = renderHook(() => useCompletedList())
+    let resolveStart: (lists: { todoList: string[]; inProgressList: string[] }) => void = () => {}
+    mockRequestStartActivity.mockReturnValueOnce(new Promise((resolve) => (resolveStart = resolve)))
+
+    let started: Promise<boolean> = Promise.resolve(false)
+    act(() => {
+      started = startActivity(pedalboardId)
+    })
+    act(() => markActivityCompleted(pedalboardId))
+    await act(async () => resolveStart({ todoList: [], inProgressList: [pedalboardId] }))
+
+    await expect(started).resolves.toBe(true)
+    expect(inProgress.result.current).toEqual([])
+    expect(completed.result.current).toEqual([pedalboardId])
+  })
+
   it("puts a restarted activity back in the completed list when starting fails", async () => {
     mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [], completedList: [pedalboardId] })
     const completed = renderHook(() => useCompletedList())

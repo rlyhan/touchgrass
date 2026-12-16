@@ -131,6 +131,8 @@ export async function startActivity(activityId: string): Promise<boolean> {
   try {
     const saved = await requestStartActivity(activityId)
     if (generation !== clearCount) return false
+    // The activity was completed while the start was in flight; the stale response must not undo that.
+    if (completedList.includes(activityId)) return true
     inProgressList = saved.inProgressList
     setTodoList(saved.todoList)
     return true
