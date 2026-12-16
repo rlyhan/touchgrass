@@ -272,13 +272,13 @@ export default function ActivityDetailPage() {
             started={started}
             completedKeys={completedKeys}
             completed={completed}
-            onChallengePress={(challengeKey) => {
+            onChallengePress={async (challengeKey) => {
               if (progressStatus !== "ready") return
               if (!started && completedKeys.length > 0) {
                 setConfirming("again")
                 return
               }
-              startActivity(activity.id)
+              if (!(await startActivity(activity.id))) return
               router.push(`/activities/${activity.slug}/challenges/${challengeKey}` as Href)
             }}
           />

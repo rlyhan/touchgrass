@@ -338,14 +338,16 @@ describe("ActivityDetailPage", () => {
       expect(screen.queryByText("Materials")).toBeNull()
     })
 
-    it("opens the first challenge's screen when it is pressed", () => {
+    it("opens the first challenge's screen when it is pressed", async () => {
       mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
       mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
       render(<ActivityDetailPage />)
 
       fireEvent.press(screen.getByRole("button", { name: "Challenge 1: Choose a director and two films" }))
 
-      expect(mockPush).toHaveBeenCalledWith(`/activities/${ACTIVITY.slug}/challenges/choose-films`)
+      await waitFor(() =>
+        expect(mockPush).toHaveBeenCalledWith(`/activities/${ACTIVITY.slug}/challenges/choose-films`),
+      )
       expect(TodoApi.startActivity).toHaveBeenCalledWith(ACTIVITY.id)
       clearTodoStore()
     })
@@ -401,7 +403,9 @@ describe("ActivityDetailPage", () => {
       expect(third.props.accessibilityState).toEqual({ disabled: true })
 
       fireEvent.press(second)
-      expect(mockPush).toHaveBeenCalledWith(`/activities/${ACTIVITY.slug}/challenges/record-humming`)
+      await waitFor(() =>
+        expect(mockPush).toHaveBeenCalledWith(`/activities/${ACTIVITY.slug}/challenges/record-humming`),
+      )
       clearTodoStore()
     })
 

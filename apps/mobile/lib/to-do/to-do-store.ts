@@ -108,8 +108,8 @@ export async function toggleTodoListItem(activityId: string): Promise<void> {
   }
 }
 
-export async function startActivity(activityId: string): Promise<void> {
-  if (inProgressList.includes(activityId)) return
+export async function startActivity(activityId: string): Promise<boolean> {
+  if (inProgressList.includes(activityId)) return true
   const generation = clearCount
   const wasInTodoList = todoList.includes(activityId)
   const previousCompletedList = completedList
@@ -120,15 +120,17 @@ export async function startActivity(activityId: string): Promise<void> {
   notify()
   try {
     const saved = await requestStartActivity(activityId)
-    if (generation !== clearCount) return
+    if (generation !== clearCount) return false
     inProgressList = saved.inProgressList
     setTodoList(saved.todoList)
+    return true
   } catch {
-    if (generation !== clearCount) return
+    if (generation !== clearCount) return false
     inProgressList = inProgressList.filter((id) => id !== activityId)
     completedList = previousCompletedList
     setTodoList(wasInTodoList && !todoList.includes(activityId) ? [...todoList, activityId] : todoList)
     Toast.show({ type: "error", text1: START_FAILED_MESSAGE, visibilityTime: 5000 })
+    return false
   }
 }
 
