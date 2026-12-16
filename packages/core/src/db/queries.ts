@@ -295,6 +295,6 @@ export async function getActivityCompletions(authUserId: string): Promise<Activi
     })
     .from(activityCompletions)
     .innerJoin(userActivities, eq(activityCompletions.userActivityId, userActivities.id))
-    .where(and(eq(userActivities.profileId, profile.id), eq(userActivities.status, "completed")))
+    .where(eq(userActivities.profileId, profile.id))
     .orderBy(desc(activityCompletions.completedAt))
 }
