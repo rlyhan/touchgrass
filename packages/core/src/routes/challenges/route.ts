@@ -88,6 +88,10 @@ export function submitChallengeHandler({
         res.status(409).json({ error: "Start the activity before completing its challenges" })
         return
       }
+      if (progress.attemptId !== parsedBody.data.attemptId) {
+        res.status(409).json({ error: "The activity was restarted since this challenge was opened" })
+        return
+      }
       const completedKeys = new Set(progress.submissions.map((submission) => submission.challengeKey))
       if (challenges.slice(0, index).some(({ key }) => !completedKeys.has(key))) {
         res.status(409).json({ error: "Complete the earlier challenges first" })

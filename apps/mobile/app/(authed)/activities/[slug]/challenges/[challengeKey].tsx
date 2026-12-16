@@ -43,6 +43,7 @@ export default function ChallengePage() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [alreadyCompleted, setAlreadyCompleted] = useState(false)
+  const [attemptId, setAttemptId] = useState<string | null>(null)
   const [progressStatus, setProgressStatus] = useState<"loading" | "ready" | "error">("loading")
   const [progressAttempt, setProgressAttempt] = useState(0)
 
@@ -81,6 +82,7 @@ export default function ChallengePage() {
     fetchProgress(activityId)
       .then((progress) => {
         if (cancelled) return
+        setAttemptId(progress.attemptId)
         const saved = progress.submissions.find((submission) => submission.challengeKey === challengeKey)
         if (saved) {
           setAlreadyCompleted(true)
@@ -106,7 +108,7 @@ export default function ChallengePage() {
   const challenge = challenges[challengeIndex]
 
   async function handleMarkComplete() {
-    if (!activity || !challenge) return
+    if (!activity || !challenge || !attemptId) return
     const submitted = Object.fromEntries(
       challenge.inputs
         .filter((input) => input.kind !== "file" && answers[input.key] !== undefined)
@@ -115,7 +117,7 @@ export default function ChallengePage() {
     setSaving(true)
     setSaveError(null)
     try {
-      const progress = await submitChallenge(activity.id, challenge.key, submitted)
+      const progress = await submitChallenge(activity.id, challenge.key, attemptId, submitted)
       if (progress.status === "completed") markActivityCompleted(activity.id)
       Toast.show({ type: "success", text1: "Challenge complete.", visibilityTime: 3000 })
       handleBack()
@@ -217,6 +219,7 @@ export default function ChallengePage() {
               disabled={
                 saving ||
                 progressStatus !== "ready" ||
+                !attemptId ||
                 !challenge.inputs.every((input) => isAnswered(input, answers[input.key]))
               }
             />

@@ -62,5 +62,5 @@ export function challengeSubmissionSchema(challenge: ActivityChallenge) {
       return [input.key, input.required ? schema : schema.optional()]
     }),
   )
-  return z.object({ answers: z.strictObject(shape) })
+  return z.object({ attemptId: z.uuid(), answers: z.strictObject(shape) })
 }

@@ -78,7 +78,7 @@ function submit(challengeKey: string, body: unknown, activityId = song.id) {
   return fetch(`${api.baseUrl}/profile/activities/${activityId}/challenges/${challengeKey}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ attemptId: ATTEMPT_ID, ...(body as object) }),
   })
 }
 
@@ -191,6 +191,28 @@ test("PUT a challenge rejects invalid answers", async () => {
     assert.equal(res.status, 400, JSON.stringify(body))
   }
   assert.equal(saveChallengeSubmission.mock.callCount(), 0)
+})
+
+test("PUT a challenge without the attempt it was opened for is rejected", async () => {
+  getActivityProgress.mock.mockImplementation(async () => inProgress([]))
+
+  const res = await submit("hum", { attemptId: undefined, answers: { recorded: true } })
+
+  assert.equal(res.status, 400)
+  assert.equal(saveChallengeSubmission.mock.callCount(), 0)
+})
+
+test("PUT a challenge opened for a replaced attempt returns 409 without saving", async () => {
+  getActivityProgress.mock.mockImplementation(async () => inProgress(["hum", "review"]))
+
+  const res = await submit("publish", {
+    attemptId: "33333333-3333-4333-8333-333333333333",
+    answers: { link: "https://on.soundcloud.com/abc" },
+  })
+
+  assert.equal(res.status, 409)
+  assert.equal(saveChallengeSubmission.mock.callCount(), 0)
+  assert.equal(completeActivity.mock.callCount(), 0)
 })
 
 test("PUT a challenge with a required file input is rejected until uploads exist", async () => {

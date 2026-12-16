@@ -184,7 +184,7 @@ describe("ChallengePage", () => {
       fireEvent.press(screen.getByRole("checkbox", { name: "I've recorded my song with lyrics" }))
       await act(async () => fireEvent.press(markComplete()))
 
-      expect(mockSubmitChallenge).toHaveBeenCalledWith(cookbook.id, "record-with-lyrics", { recorded: true })
+      expect(mockSubmitChallenge).toHaveBeenCalledWith(cookbook.id, "record-with-lyrics", ATTEMPT_ID, { recorded: true })
       expect(mockBack).toHaveBeenCalled()
       expect(TodoStore.markActivityCompleted).not.toHaveBeenCalled()
     })
@@ -210,7 +210,7 @@ describe("ChallengePage", () => {
 
       await act(async () => fireEvent.press(markComplete()))
 
-      expect(mockSubmitChallenge).toHaveBeenCalledWith(cookbook.id, "record", {})
+      expect(mockSubmitChallenge).toHaveBeenCalledWith(cookbook.id, "record", ATTEMPT_ID, {})
     })
 
     it("shows which answer the server rejected and stays on the screen", async () => {
@@ -224,7 +224,7 @@ describe("ChallengePage", () => {
       fireEvent.changeText(screen.getByLabelText("SoundCloud link"), "soundcloud")
       await act(async () => fireEvent.press(markComplete()))
 
-      expect(mockSubmitChallenge).toHaveBeenCalledWith(cookbook.id, "write-final-recipe", {
+      expect(mockSubmitChallenge).toHaveBeenCalledWith(cookbook.id, "write-final-recipe", ATTEMPT_ID, {
         notes: "Less salt",
         link: "soundcloud",
       })

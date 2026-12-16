@@ -34,6 +34,7 @@ type ErrorBody = { error?: string; errors?: { path: (string | number)[]; message
 export async function submitChallenge(
   activityId: string,
   challengeKey: string,
+  attemptId: string,
   answers: ChallengeAnswers,
 ): Promise<ActivityProgress> {
   const response = await authedFetch(
@@ -41,7 +42,7 @@ export async function submitChallenge(
     {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ answers }),
+      body: JSON.stringify({ attemptId, answers }),
     },
   )
 
