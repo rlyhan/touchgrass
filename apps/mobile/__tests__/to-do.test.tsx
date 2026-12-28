@@ -68,7 +68,7 @@ describe("To-Do page", () => {
 
     await act(() => toggleTodoListItem(pedalboard.id))
 
-    expect(screen.queryByText(pedalboard.title)).toBeNull()
+    await waitFor(() => expect(screen.queryByText(pedalboard.title)).toBeNull())
     expect(screen.getByText(boxing.title)).toBeTruthy()
   })
 
@@ -127,7 +127,7 @@ describe("To-Do page", () => {
     await screen.findByText(pedalboard.title)
 
     await act(() => startActivity(pedalboard.id))
-    expect(screen.queryByText(pedalboard.title)).toBeNull()
+    await waitFor(() => expect(screen.queryByText(pedalboard.title)).toBeNull())
 
     fireEvent.press(screen.getByRole("button", { name: "In progress" }))
     expect(screen.getByText(pedalboard.title)).toBeTruthy()
@@ -164,7 +164,7 @@ describe("To-Do page", () => {
     await screen.findByText(pedalboard.title)
 
     act(() => markActivityCompleted(pedalboard.id))
-    expect(screen.queryByText(pedalboard.title)).toBeNull()
+    await waitFor(() => expect(screen.queryByText(pedalboard.title)).toBeNull())
 
     fireEvent.press(screen.getByRole("button", { name: "Completed" }))
     expect(screen.getByText(pedalboard.title)).toBeTruthy()

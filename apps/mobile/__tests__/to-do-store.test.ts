@@ -70,11 +70,11 @@ describe("to-do store", () => {
     act(() => {
       toggleTodoListItem(boxingId)
     })
-    expect(result.current).toEqual([pedalboardId, boxingId])
+    await waitFor(() => expect(result.current).toEqual([pedalboardId, boxingId]))
 
     await act(async () => resolveAdd([pedalboardId, boxingId]))
     expect(mockAddToTodoList).toHaveBeenCalledWith(boxingId)
-    expect(result.current).toEqual([pedalboardId, boxingId])
+    await waitFor(() => expect(result.current).toEqual([pedalboardId, boxingId]))
     expect(mockShowToast).toHaveBeenCalledWith({
       type: "success",
       text1: "Added to your To-Do list.",
@@ -89,7 +89,7 @@ describe("to-do store", () => {
     await act(() => toggleTodoListItem(pedalboardId))
 
     expect(mockRemoveFromTodoList).toHaveBeenCalledWith(pedalboardId)
-    expect(result.current).toEqual([boxingId])
+    await waitFor(() => expect(result.current).toEqual([boxingId]))
     expect(mockShowToast).toHaveBeenCalledWith({
       type: "info",
       text1: "Removed from your To-Do list.",
@@ -103,7 +103,7 @@ describe("to-do store", () => {
 
     await act(() => toggleTodoListItem(boxingId))
 
-    expect(result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith({
       type: "error",
       text1: "There was an error adding this activity to your To-Do list. Please try again later.",
@@ -117,7 +117,7 @@ describe("to-do store", () => {
 
     await act(() => toggleTodoListItem(pedalboardId))
 
-    expect(result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith({
       type: "error",
       text1: "There was an error removing this activity from your To-Do list. Please try again later.",
@@ -136,7 +136,7 @@ describe("to-do store", () => {
     act(() => clearTodoStore())
     await act(async () => resolveAdd([pedalboardId, boxingId]))
 
-    expect(result.current).toEqual([])
+    await waitFor(() => expect(result.current).toEqual([]))
     expect(mockShowToast).not.toHaveBeenCalled()
   })
   it("moves an activity from the to-do list to in progress when it is started", async () => {
@@ -147,8 +147,8 @@ describe("to-do store", () => {
     await act(async () => startActivity(pedalboardId))
 
     expect(mockRequestStartActivity).toHaveBeenCalledWith(pedalboardId)
-    expect(result.current).toEqual([boxingId])
-    expect(inProgress.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(result.current).toEqual([boxingId]))
+    await waitFor(() => expect(inProgress.result.current).toEqual([pedalboardId]))
   })
 
   it("puts a started activity back on the to-do list and shows an error when starting fails", async () => {
@@ -158,8 +158,8 @@ describe("to-do store", () => {
 
     await act(async () => startActivity(pedalboardId))
 
-    expect(result.current).toEqual([pedalboardId])
-    expect(inProgress.result.current).toEqual([])
+    await waitFor(() => expect(result.current).toEqual([pedalboardId]))
+    await waitFor(() => expect(inProgress.result.current).toEqual([]))
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }))
   })
 
@@ -184,8 +184,8 @@ describe("to-do store", () => {
     await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
     expect(mockRequestResetActivity).toHaveBeenCalledWith(pedalboardId, ATTEMPT_ID)
-    expect(result.current).toEqual([boxingId, pedalboardId])
-    expect(inProgress.result.current).toEqual([])
+    await waitFor(() => expect(result.current).toEqual([boxingId, pedalboardId]))
+    await waitFor(() => expect(inProgress.result.current).toEqual([]))
   })
 
   it("re-syncs the lists instead of resetting when the server did not reset the activity", async () => {
@@ -199,8 +199,8 @@ describe("to-do store", () => {
 
     await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
-    expect(inProgress.result.current).toEqual([])
-    expect(completed.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(inProgress.result.current).toEqual([]))
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "info", text1: "This activity has already been updated." }))
   })
 
@@ -214,8 +214,8 @@ describe("to-do store", () => {
 
     await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
-    expect(result.current).toEqual([])
-    expect(inProgress.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(result.current).toEqual([]))
+    await waitFor(() => expect(inProgress.result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }))
     expect(mockShowToast).not.toHaveBeenCalledWith(expect.objectContaining({ text1: "This activity has already been updated." }))
   })
@@ -229,8 +229,8 @@ describe("to-do store", () => {
 
     await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
-    expect(result.current).toEqual([])
-    expect(inProgress.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(result.current).toEqual([]))
+    await waitFor(() => expect(inProgress.result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }))
   })
 
@@ -242,8 +242,8 @@ describe("to-do store", () => {
 
     act(() => markActivityCompleted(pedalboardId))
 
-    expect(inProgress.result.current).toEqual([])
-    expect(completed.result.current).toEqual([pedalboardId, boxingId])
+    await waitFor(() => expect(inProgress.result.current).toEqual([]))
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId, boxingId]))
   })
 
   it("takes a completed activity out of the completed list when it is started again", async () => {
@@ -254,7 +254,7 @@ describe("to-do store", () => {
 
     await act(async () => startActivity(pedalboardId))
 
-    expect(completed.result.current).toEqual([])
+    await waitFor(() => expect(completed.result.current).toEqual([]))
   })
 
   it("keeps an activity completed when its start response arrives after it was completed", async () => {
@@ -272,8 +272,8 @@ describe("to-do store", () => {
     await act(async () => resolveStart({ todoList: [], inProgressList: [pedalboardId] }))
 
     await expect(started).resolves.toBe(true)
-    expect(inProgress.result.current).toEqual([])
-    expect(completed.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(inProgress.result.current).toEqual([]))
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
   })
 
   it("puts a restarted activity back in the completed list when starting fails", async () => {
@@ -284,7 +284,7 @@ describe("to-do store", () => {
 
     await act(async () => startActivity(pedalboardId))
 
-    expect(completed.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
   })
 
   it("keeps other activities' completions when a failed start restores its own", async () => {
@@ -302,6 +302,6 @@ describe("to-do store", () => {
     await act(async () => rejectStart(new Error("network error")))
 
     await expect(started).resolves.toBe(false)
-    expect(completed.result.current).toEqual([pedalboardId, boxingId])
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId, boxingId]))
   })
 })

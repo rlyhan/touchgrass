@@ -35,6 +35,7 @@
     "@react-navigation/bottom-tabs": "^7.4.0",
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.1.8",
+    "@tanstack/react-query": "^5.108.9",
     "@touchgrass/mocks": "*",
     "@touchgrass/types": "*",
     "better-auth": "^1.6.9",
