@@ -17,13 +17,9 @@ jest.mock("expo-router", () => {
   }
 })
 
-const mockClearPatternWeights = jest.fn()
 const mockClearRecommendations = jest.fn()
 const mockClearTodo = jest.fn()
 
-jest.mock("@/lib/patterns/cache", () => ({
-  clearPatternWeightsCache: () => mockClearPatternWeights(),
-}))
 jest.mock("@/lib/recommendations/recommendation-store", () => ({
   clearRecommendationStore: () => mockClearRecommendations(),
 }))
@@ -41,7 +37,6 @@ import Toast from "react-native-toast-message"
 describe("(authed) layout gate", () => {
   beforeEach(() => {
     mockUseSession.mockReset()
-    mockClearPatternWeights.mockReset()
     mockClearRecommendations.mockReset()
     mockClearTodo.mockReset()
   })
@@ -86,7 +81,6 @@ describe("(authed) layout gate", () => {
 
     mockUseSession.mockReturnValue({ data: { user: { id: "u2" } }, isPending: false })
     render(<AuthedLayout />)
-    expect(mockClearPatternWeights).toHaveBeenCalledTimes(1)
     expect(mockClearRecommendations).toHaveBeenCalledTimes(1)
     expect(mockClearTodo).toHaveBeenCalledTimes(1)
   })

@@ -21,12 +21,10 @@ import { UnauthenticatedError } from "@/lib/auth/errors"
 import * as Api from "@/lib/onboarding/api"
 import { OnboardingProvider } from "@/lib/onboarding/context"
 import { ONBOARDING_DEFAULT_VALUES } from "@/lib/onboarding/options"
-import { getCachedPatternWeights, setCachedPatternWeights } from "@/lib/patterns/cache"
 import { queryClient } from "@/lib/query-client"
 import { RECOMMENDATIONS_KEY } from "@/lib/recommendations/recommendation-store"
 import { setMatchLabels } from "@/test-utils/recommendations"
 import { MOCK_USER_BFAS } from "@touchgrass/mocks/user"
-import type { UserPatternWeights } from "@touchgrass/types"
 import { MOTIVATION_OPTIONS } from "@touchgrass/types/constants"
 
 const mockUpdatePreferences = jest.mocked(Api.updatePreferences)
@@ -93,25 +91,21 @@ describe("PreferencesMotivationScreen", () => {
 
   it("clears the cached recommendations after saving", async () => {
     mockUpdatePreferences.mockResolvedValue()
-    setCachedPatternWeights({ "1-HH": 1 } as UserPatternWeights)
     setMatchLabels({})
     renderWithSaved([firstOption.value])
 
     await save()
 
-    expect(getCachedPatternWeights()).toBeUndefined()
     expect(queryClient.getQueryData(RECOMMENDATIONS_KEY)).toBeUndefined()
   })
 
   it("keeps the cached recommendations when saving fails", async () => {
     mockUpdatePreferences.mockRejectedValue(new Error("Failed to update preferences (500)"))
-    setCachedPatternWeights({ "1-HH": 1 } as UserPatternWeights)
     setMatchLabels({})
     renderWithSaved([firstOption.value])
 
     await save()
 
-    expect(getCachedPatternWeights()).toBeDefined()
     expect(queryClient.getQueryData(RECOMMENDATIONS_KEY)).toBeDefined()
   })
 

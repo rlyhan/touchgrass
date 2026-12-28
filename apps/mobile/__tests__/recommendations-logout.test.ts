@@ -13,9 +13,9 @@ import { act, renderHook, waitFor } from "@testing-library/react-native"
 import type { ActivityField, PatternTypeId, RecommendationsResponse } from "@touchgrass/types"
 
 import { authedFetch } from "@/lib/auth/fetch"
-import { clearPatternWeightsCache, getCachedPatternWeights } from "@/lib/patterns/cache"
 import { queryClient } from "@/lib/query-client"
 import {
+  RECOMMENDATIONS_KEY,
   clearRecommendationStore,
   useInterests,
   useMatchLabels,
@@ -55,7 +55,6 @@ async function loadRecommendations(body: RecommendationsResponse) {
 }
 
 function logOut() {
-  clearPatternWeightsCache()
   clearRecommendationStore()
 }
 
@@ -64,7 +63,7 @@ function readRecommendationState() {
     matchLabels: useMatchLabels(),
     interests: [...useInterests()],
   }))
-  return { ...result.current, patternWeights: getCachedPatternWeights() }
+  return { ...result.current, patternWeights: queryClient.getQueryData<RecommendationsResponse>(RECOMMENDATIONS_KEY)?.patternWeights }
 }
 
 const userA = responseFor("pottery", "1-HH", "Art")

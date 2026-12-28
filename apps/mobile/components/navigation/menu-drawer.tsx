@@ -6,7 +6,6 @@ import Animated, { SlideInRight } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { signOut, useSession } from "@/lib/auth/client"
-import { clearPatternWeightsCache } from "@/lib/patterns/cache"
 import { PREFERENCES_ROUTES } from "@/lib/preferences/routes"
 import { clearRecommendationStore } from "@/lib/recommendations/recommendation-store"
 import { clearTodoStore } from "@/lib/to-do/to-do-store"
@@ -45,7 +44,6 @@ export function MenuDrawer({ visible, onClose }: Props) {
       return
     }
     // Drop cached per-user data so the next user doesn't inherit it.
-    clearPatternWeightsCache()
     clearRecommendationStore()
     clearTodoStore()
     onClose()

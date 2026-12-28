@@ -8,7 +8,6 @@ import { TopPatternsSection } from "@/components/patterns/top-patterns-section"
 import { ActivityListScreen } from "@/components/activities/activity-list-screen"
 import { PrimaryButton } from "@/components/ui/primary-button"
 import { ONBOARDING_ROUTES } from "@/lib/onboarding/routes"
-import { getCachedPatternWeights } from "@/lib/patterns/cache"
 import { ProfileNotFoundError, UnauthenticatedError } from "@/lib/recommendations/api"
 import { useRecommendations } from "@/lib/recommendations/recommendation-store"
 import { colors } from "@/lib/theme/colors"
@@ -28,7 +27,7 @@ export default function RecommendationsPage() {
     // before profile creation completed. Send them back to finish it rather than to a dead-end error.
     if (error instanceof ProfileNotFoundError) router.replace(ONBOARDING_ROUTES.basicDetails as Href)
   }, [error])
-  const patternWeights = getCachedPatternWeights()
+  const patternWeights = data?.patternWeights
 
   const listHeader = useMemo(
     () => (

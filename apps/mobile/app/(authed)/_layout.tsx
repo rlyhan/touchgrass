@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { toastConfig } from "@/components/ui/toast"
 import { useSession } from "@/lib/auth/client"
-import { clearPatternWeightsCache } from "@/lib/patterns/cache"
 import { clearRecommendationStore } from "@/lib/recommendations/recommendation-store"
 import { colors } from "@/lib/theme/colors"
 import { clearTodoStore } from "@/lib/to-do/to-do-store"
@@ -14,7 +13,6 @@ let lastUserId: string | undefined
 
 function clearCachesIfUserChanged(userId: string): void {
   if (lastUserId !== undefined && lastUserId !== userId) {
-    clearPatternWeightsCache()
     clearRecommendationStore()
     clearTodoStore()
   }
