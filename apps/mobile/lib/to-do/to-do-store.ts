@@ -35,6 +35,8 @@ const EMPTY_LISTS: ActivityLists = { todoList: EMPTY_IDS, inProgressList: EMPTY_
 
 // Bumped on logout so a request started for the previous user doesn't write into the cache.
 let clearCount = 0
+// Shared so a second screen starting the same activity waits for the first request's result.
+const pendingStarts = new Map<string, Promise<boolean>>()
 
 function getLists(): ActivityLists {
   return queryClient.getQueryData<ActivityLists>(LISTS_KEY) ?? EMPTY_LISTS
@@ -152,14 +154,18 @@ export function useStartActivity(): { startActivity: (activityId: string) => Pro
 
   const startActivity = useCallback(
     async (activityId: string) => {
+      const pending = pendingStarts.get(activityId)
+      if (pending) return pending
       if (getLists().inProgressList.includes(activityId)) return true
       const generation = clearCount
-      try {
-        await mutateAsync(activityId)
-        return generation === clearCount
-      } catch {
-        return false
-      }
+      const request = mutateAsync(activityId)
+        .then(() => generation === clearCount)
+        .catch(() => false)
+        .finally(() => {
+          if (pendingStarts.get(activityId) === request) pendingStarts.delete(activityId)
+        })
+      pendingStarts.set(activityId, request)
+      return request
     },
     [mutateAsync],
   )
@@ -243,6 +249,7 @@ export function markActivityCompleted(activityId: string): void {
 
 export function clearTodoStore(): void {
   clearCount += 1
+  pendingStarts.clear()
   // reset() cancels an in-flight load and empties the cache without refetching for screens still mounted.
   queryClient.getQueryCache().find({ queryKey: LISTS_KEY })?.reset()
 }

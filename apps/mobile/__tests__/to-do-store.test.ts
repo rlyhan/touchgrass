@@ -350,4 +350,28 @@ describe("to-do store", () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
     expect(inProgress.result.current).toEqual([pedalboardId])
   })
+
+  it("gives a second caller the pending start's result instead of reporting it started", async () => {
+    await renderLoadedTodoList([pedalboardId])
+    let rejectStart: (error: Error) => void = () => {}
+    mockRequestStartActivity.mockReturnValueOnce(new Promise((_resolve, reject) => (rejectStart = reject)))
+    const first = renderHook(() => useStartActivity()).result.current
+    const second = renderHook(() => useStartActivity()).result.current
+
+    let firstResult: Promise<boolean> = Promise.resolve(true)
+    let secondResult: Promise<boolean> = Promise.resolve(true)
+    act(() => {
+      firstResult = first.startActivity(pedalboardId)
+    })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    act(() => {
+      secondResult = second.startActivity(pedalboardId)
+    })
+    await act(async () => rejectStart(new Error("network")))
+
+    await expect(firstResult).resolves.toBe(false)
+    await expect(secondResult).resolves.toBe(false)
+    expect(mockRequestStartActivity).toHaveBeenCalledTimes(1)
+  })
+
 })
