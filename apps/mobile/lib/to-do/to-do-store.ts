@@ -1,6 +1,7 @@
 // The user's to-do, in-progress and completed activity IDs, held in the TanStack Query cache so every card
 // on every screen shows the same state. Toggles, starts and resets update it immediately and roll back if the request fails.
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { useCallback } from "react"
 import Toast from "react-native-toast-message"
 
 import { queryClient } from "@/lib/query-client"
@@ -63,24 +64,42 @@ export function refreshTodoLists(): Promise<boolean> {
     .catch(() => false)
 }
 
-export async function toggleTodoListItem(activityId: string): Promise<void> {
-  if (getLists().inProgressList.includes(activityId)) return
-  mutationCount += 1
-  const generation = clearCount
-  const wasInList = getLists().todoList.includes(activityId)
-  const withoutActivity = () => getLists().todoList.filter((id) => id !== activityId)
+type ToggleVariables = { activityId: string; wasInList: boolean }
 
-  setLists({ todoList: wasInList ? withoutActivity() : [...getLists().todoList, activityId] })
-  try {
-    const saved = wasInList ? await removeFromTodoList(activityId) : await addToTodoList(activityId)
-    if (generation !== clearCount) return
-    setLists({ todoList: saved })
-    Toast.show({ type: wasInList ? "info" : "success", text1: wasInList ? REMOVED_MESSAGE : ADDED_MESSAGE, visibilityTime: 3000 })
-  } catch {
-    if (generation !== clearCount) return
-    setLists({ todoList: wasInList ? [...getLists().todoList, activityId] : withoutActivity() })
-    Toast.show({ type: "error", text1: wasInList ? REMOVE_FAILED_MESSAGE : ADD_FAILED_MESSAGE, visibilityTime: 5000 })
-  }
+export function useToggleTodo(): (activityId: string) => void {
+  const { mutate } = useMutation(
+    {
+      mutationFn: ({ activityId, wasInList }: ToggleVariables) =>
+        wasInList ? removeFromTodoList(activityId) : addToTodoList(activityId),
+      onMutate: ({ activityId, wasInList }) => {
+        mutationCount += 1
+        const { todoList } = getLists()
+        setLists({ todoList: wasInList ? todoList.filter((id) => id !== activityId) : [...todoList, activityId] })
+        return { generation: clearCount }
+      },
+      onSuccess: (saved, { wasInList }, context) => {
+        if (context.generation !== clearCount) return
+        setLists({ todoList: saved })
+        Toast.show({ type: wasInList ? "info" : "success", text1: wasInList ? REMOVED_MESSAGE : ADDED_MESSAGE, visibilityTime: 3000 })
+      },
+      onError: (_error, { activityId, wasInList }, context) => {
+        if (context?.generation !== clearCount) return
+        const { todoList } = getLists()
+        setLists({ todoList: wasInList ? [...todoList, activityId] : todoList.filter((id) => id !== activityId) })
+        Toast.show({ type: "error", text1: wasInList ? REMOVE_FAILED_MESSAGE : ADD_FAILED_MESSAGE, visibilityTime: 5000 })
+      },
+    },
+    queryClient,
+  )
+
+  return useCallback(
+    (activityId: string) => {
+      const { todoList, inProgressList } = getLists()
+      if (inProgressList.includes(activityId)) return
+      mutate({ activityId, wasInList: todoList.includes(activityId) })
+    },
+    [mutate],
+  )
 }
 
 export async function startActivity(activityId: string): Promise<boolean> {

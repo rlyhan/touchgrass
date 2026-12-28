@@ -25,10 +25,10 @@ import {
   markActivityCompleted,
   resetActivity,
   startActivity,
-  toggleTodoListItem,
   useCompletedList,
   useInProgressList,
   useTodoList,
+  useToggleTodo,
 } from "@/lib/to-do/to-do-store"
 import Toast from "react-native-toast-message"
 
@@ -63,12 +63,13 @@ describe("to-do store", () => {
   })
 
   it("adds an activity straight away and keeps the list the server returns", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     let resolveAdd: (ids: string[]) => void = () => {}
     mockAddToTodoList.mockReturnValueOnce(new Promise((resolve) => (resolveAdd = resolve)))
 
     act(() => {
-      toggleTodoListItem(boxingId)
+      toggleTodo(boxingId)
     })
     await waitFor(() => expect(result.current).toEqual([pedalboardId, boxingId]))
 
@@ -83,10 +84,11 @@ describe("to-do store", () => {
   })
 
   it("removes an activity that is already in the list", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId, boxingId])
     mockRemoveFromTodoList.mockResolvedValueOnce([boxingId])
 
-    await act(() => toggleTodoListItem(pedalboardId))
+    await act(() => toggleTodo(pedalboardId))
 
     expect(mockRemoveFromTodoList).toHaveBeenCalledWith(pedalboardId)
     await waitFor(() => expect(result.current).toEqual([boxingId]))
@@ -98,10 +100,11 @@ describe("to-do store", () => {
   })
 
   it("rolls the change back when the request fails", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     mockAddToTodoList.mockRejectedValueOnce(new Error("Network down"))
 
-    await act(() => toggleTodoListItem(boxingId))
+    await act(() => toggleTodo(boxingId))
 
     await waitFor(() => expect(result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith({
@@ -112,10 +115,11 @@ describe("to-do store", () => {
   })
 
   it("rolls back a failed removal and shows the removal error", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     mockRemoveFromTodoList.mockRejectedValueOnce(new Error("Network down"))
 
-    await act(() => toggleTodoListItem(pedalboardId))
+    await act(() => toggleTodo(pedalboardId))
 
     await waitFor(() => expect(result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith({
@@ -126,12 +130,13 @@ describe("to-do store", () => {
   })
 
   it("ignores a response that arrives after logout", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     let resolveAdd: (ids: string[]) => void = () => {}
     mockAddToTodoList.mockReturnValueOnce(new Promise((resolve) => (resolveAdd = resolve)))
 
     act(() => {
-      toggleTodoListItem(boxingId)
+      toggleTodo(boxingId)
     })
     act(() => clearTodoStore())
     await act(async () => resolveAdd([pedalboardId, boxingId]))
@@ -164,11 +169,12 @@ describe("to-do store", () => {
   })
 
   it("doesn't toggle an activity that is in progress", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     await renderLoadedTodoList([pedalboardId])
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
     await act(async () => startActivity(pedalboardId))
 
-    await act(async () => toggleTodoListItem(pedalboardId))
+    await act(async () => toggleTodo(pedalboardId))
 
     expect(mockAddToTodoList).not.toHaveBeenCalled()
     expect(mockRemoveFromTodoList).not.toHaveBeenCalled()

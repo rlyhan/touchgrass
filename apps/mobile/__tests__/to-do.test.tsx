@@ -31,7 +31,7 @@ import TodoPage from "@/app/(authed)/(tabs)/to-do"
 import { ActivityCard } from "@/components/activities/activity-card"
 import { UnauthenticatedError } from "@/lib/auth/errors"
 import * as TodoApi from "@/lib/to-do/api"
-import { clearTodoStore, markActivityCompleted, startActivity, toggleTodoListItem } from "@/lib/to-do/to-do-store"
+import { clearTodoStore, markActivityCompleted, startActivity } from "@/lib/to-do/to-do-store"
 
 const mockFetchTodoActivities = jest.mocked(TodoApi.fetchTodoActivities)
 const mockFetchActivityLists = jest.mocked(TodoApi.fetchActivityLists)
@@ -66,7 +66,7 @@ describe("To-Do page", () => {
     render(<TodoPage />)
     await screen.findByText(pedalboard.title)
 
-    await act(() => toggleTodoListItem(pedalboard.id))
+    act(() => screen.UNSAFE_getAllByType(ActivityCard)[0]?.props.onTodoPress())
 
     await waitFor(() => expect(screen.queryByText(pedalboard.title)).toBeNull())
     expect(screen.getByText(boxing.title)).toBeTruthy()

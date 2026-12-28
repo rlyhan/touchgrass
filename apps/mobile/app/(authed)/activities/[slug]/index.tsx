@@ -28,10 +28,10 @@ import { colors } from "@/lib/theme/colors"
 import {
   resetActivity,
   startActivity,
-  toggleTodoListItem,
   useCompletedList,
   useInProgressList,
   useTodoList,
+  useToggleTodo,
 } from "@/lib/to-do/to-do-store"
 import type { Activity } from "@touchgrass/types"
 
@@ -58,6 +58,7 @@ export default function ActivityDetailPage() {
   const interests = useInterests()
   const todoList = useTodoList()
   const inProgressList = useInProgressList()
+  const toggleTodo = useToggleTodo()
   const { bottom: bottomInset } = useSafeAreaInsets()
   const completedList = useCompletedList()
   const [confirming, setConfirming] = useState<"end" | "again" | null>(null)
@@ -216,7 +217,7 @@ export default function ActivityDetailPage() {
           onTodoPress={
             resetting || completed || (!started && completedList.includes(activity.id))
               ? undefined
-              : () => toggleTodoListItem(activity.id)
+              : () => toggleTodo(activity.id)
           }
         />
 
