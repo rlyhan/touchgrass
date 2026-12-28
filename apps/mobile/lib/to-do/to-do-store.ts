@@ -27,11 +27,13 @@ type ActivityLists = {
   todoList: readonly string[]
   inProgressList: readonly string[]
   completedList: readonly string[]
+  // False when local edits were made before any server snapshot, so the lists hold only those edits.
+  complete: boolean
 }
 
 const LISTS_KEY = ["activityLists"] as const
 const EMPTY_IDS: readonly string[] = []
-const EMPTY_LISTS: ActivityLists = { todoList: EMPTY_IDS, inProgressList: EMPTY_IDS, completedList: EMPTY_IDS }
+const EMPTY_LISTS: ActivityLists = { todoList: EMPTY_IDS, inProgressList: EMPTY_IDS, completedList: EMPTY_IDS, complete: false }
 
 // Bumped on logout so a request started for the previous user doesn't write into the cache.
 let clearCount = 0
@@ -42,7 +44,11 @@ function getLists(): ActivityLists {
   return queryClient.getQueryData<ActivityLists>(LISTS_KEY) ?? EMPTY_LISTS
 }
 
-function setLists(changes: Partial<ActivityLists>) {
+async function loadLists(): Promise<ActivityLists> {
+  return { ...(await fetchActivityLists()), complete: true }
+}
+
+function setLists(changes: Partial<Omit<ActivityLists, "complete">>) {
   queryClient.setQueryData<ActivityLists>(LISTS_KEY, { ...getLists(), ...changes })
 }
 
@@ -55,13 +61,13 @@ async function cancelListsLoad(): Promise<boolean> {
 }
 
 function refetchIfLoadCancelled(context: { cancelledLoad: boolean } | undefined) {
-  if (context?.cancelledLoad) void queryClient.invalidateQueries({ queryKey: LISTS_KEY })
+  if (context?.cancelledLoad || !getLists().complete) void queryClient.invalidateQueries({ queryKey: LISTS_KEY })
 }
 
 export async function refreshTodoLists(): Promise<boolean> {
   const generation = clearCount
   try {
-    await queryClient.fetchQuery({ queryKey: LISTS_KEY, queryFn: fetchActivityLists, staleTime: 0 })
+    await queryClient.fetchQuery({ queryKey: LISTS_KEY, queryFn: loadLists, staleTime: 0 })
     return generation === clearCount
   } catch {
     return false
@@ -257,9 +263,10 @@ export function clearTodoStore(): void {
 const selectTodoList = (lists: ActivityLists) => lists.todoList
 const selectInProgressList = (lists: ActivityLists) => lists.inProgressList
 const selectCompletedList = (lists: ActivityLists) => lists.completedList
+const selectComplete = (lists: ActivityLists) => lists.complete
 
 function useActivityLists<T>(select: (lists: ActivityLists) => T) {
-  return useQuery({ queryKey: LISTS_KEY, queryFn: fetchActivityLists, select }, queryClient)
+  return useQuery({ queryKey: LISTS_KEY, queryFn: loadLists, select }, queryClient)
 }
 
 export function useTodoList(): readonly string[] {
@@ -275,5 +282,5 @@ export function useCompletedList(): readonly string[] {
 }
 
 export function useTodoListLoaded(): boolean {
-  return useActivityLists(selectTodoList).isSuccess
+  return useActivityLists(selectComplete).data ?? false
 }

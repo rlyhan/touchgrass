@@ -28,6 +28,7 @@ import {
   useResetActivity,
   useStartActivity,
   useTodoList,
+  useTodoListLoaded,
   useToggleTodo,
 } from "@/lib/to-do/to-do-store"
 import Toast from "react-native-toast-message"
@@ -374,4 +375,20 @@ describe("to-do store", () => {
     expect(mockRequestStartActivity).toHaveBeenCalledTimes(1)
   })
 
+  it("doesn't report the lists loaded when only a local edit follows a failed load", async () => {
+    mockFetchActivityLists.mockRejectedValueOnce(new Error("network"))
+    const loaded = renderHook(() => useTodoListLoaded())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    let rejectRefetch: (error: Error) => void = () => {}
+    mockFetchActivityLists.mockReturnValueOnce(new Promise((_resolve, reject) => (rejectRefetch = reject)))
+    mockAddToTodoList.mockResolvedValueOnce([pedalboardId])
+    const toggle = renderHook(() => useToggleTodo()).result.current
+
+    await act(async () => toggle(pedalboardId))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(loaded.result.current).toBe(false)
+
+    await act(async () => rejectRefetch(new Error("network")))
+    expect(loaded.result.current).toBe(false)
+  })
 })
