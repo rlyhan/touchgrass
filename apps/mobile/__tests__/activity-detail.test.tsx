@@ -354,6 +354,27 @@ describe("ActivityDetailPage", () => {
       clearTodoStore()
     })
 
+    it("ignores challenge presses while the activity is starting, then opens the challenge once", async () => {
+      let resolveStart: (lists: { todoList: string[]; inProgressList: string[] }) => void = () => {}
+      jest.mocked(TodoApi.startActivity).mockReturnValueOnce(new Promise((resolve) => (resolveStart = resolve)))
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+      await act(async () => {})
+      const first = screen.getByRole("button", { name: "Challenge 1: Choose a director and two films" })
+
+      fireEvent.press(first)
+      await screen.findByRole("button", { name: "End challenges" })
+      fireEvent.press(first)
+      expect(mockPush).not.toHaveBeenCalled()
+
+      await act(async () => resolveStart({ todoList: [], inProgressList: [ACTIVITY.id] }))
+
+      expect(TodoApi.startActivity).toHaveBeenCalledTimes(1)
+      expect(mockPush).toHaveBeenCalledTimes(1)
+      clearTodoStore()
+    })
+
     it("doesn't open later challenges, which are disabled", () => {
       mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
       mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native"
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react-native"
 import { ActivityIndicator } from "react-native"
 
 const mockFocusEffects: (() => void)[] = []
@@ -31,7 +31,7 @@ import TodoPage from "@/app/(authed)/(tabs)/to-do"
 import { ActivityCard } from "@/components/activities/activity-card"
 import { UnauthenticatedError } from "@/lib/auth/errors"
 import * as TodoApi from "@/lib/to-do/api"
-import { clearTodoStore, markActivityCompleted, startActivity } from "@/lib/to-do/to-do-store"
+import { clearTodoStore, markActivityCompleted, useStartActivity } from "@/lib/to-do/to-do-store"
 
 const mockFetchTodoActivities = jest.mocked(TodoApi.fetchTodoActivities)
 const mockFetchActivityLists = jest.mocked(TodoApi.fetchActivityLists)
@@ -122,6 +122,7 @@ describe("To-Do page", () => {
   })
 
   it("moves an activity to In progress as soon as it is started", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     mockStartActivity.mockResolvedValue({ todoList: [boxing.id], inProgressList: [pedalboard.id] })
     render(<TodoPage />)
     await screen.findByText(pedalboard.title)

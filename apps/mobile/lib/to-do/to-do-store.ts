@@ -37,7 +37,6 @@ const EMPTY_LISTS: ActivityLists = { todoList: EMPTY_IDS, inProgressList: EMPTY_
 let clearCount = 0
 // Bumped by every local mutation so a load that raced one is refetched instead of applied.
 let mutationCount = 0
-const pendingStarts = new Map<string, Promise<boolean>>()
 
 function getLists(): ActivityLists {
   return queryClient.getQueryData<ActivityLists>(LISTS_KEY) ?? EMPTY_LISTS
@@ -102,48 +101,60 @@ export function useToggleTodo(): (activityId: string) => void {
   )
 }
 
-export async function startActivity(activityId: string): Promise<boolean> {
-  if (getLists().inProgressList.includes(activityId)) return pendingStarts.get(activityId) ?? true
-  const request: Promise<boolean> = performStart(activityId).finally(() => {
-    if (pendingStarts.get(activityId) === request) pendingStarts.delete(activityId)
-  })
-  pendingStarts.set(activityId, request)
-  return request
-}
+export function useStartActivity(): { startActivity: (activityId: string) => Promise<boolean>; isStarting: boolean } {
+  const { mutateAsync, isPending } = useMutation(
+    {
+      mutationFn: (activityId: string) => requestStartActivity(activityId),
+      onMutate: (activityId) => {
+        mutationCount += 1
+        const { todoList, inProgressList, completedList } = getLists()
+        setLists({
+          todoList: todoList.filter((id) => id !== activityId),
+          inProgressList: [...inProgressList, activityId],
+          completedList: completedList.filter((id) => id !== activityId),
+        })
+        return {
+          generation: clearCount,
+          wasInTodoList: todoList.includes(activityId),
+          wasCompleted: completedList.includes(activityId),
+        }
+      },
+      onSuccess: (saved, activityId, context) => {
+        if (context.generation !== clearCount) return
+        // The activity was completed while the start was in flight; the stale response must not undo that.
+        if (getLists().completedList.includes(activityId)) return
+        setLists({ todoList: saved.todoList, inProgressList: saved.inProgressList })
+      },
+      onError: (_error, activityId, context) => {
+        if (!context || context.generation !== clearCount) return
+        const { todoList, inProgressList, completedList } = getLists()
+        setLists({
+          inProgressList: inProgressList.filter((id) => id !== activityId),
+          completedList:
+            context.wasCompleted && !completedList.includes(activityId) ? [activityId, ...completedList] : completedList,
+          todoList: context.wasInTodoList && !todoList.includes(activityId) ? [...todoList, activityId] : todoList,
+        })
+        Toast.show({ type: "error", text1: START_FAILED_MESSAGE, visibilityTime: 5000 })
+      },
+    },
+    queryClient,
+  )
 
-async function performStart(activityId: string): Promise<boolean> {
-  mutationCount += 1
-  const generation = clearCount
-  const { todoList, inProgressList, completedList } = getLists()
-  const wasInTodoList = todoList.includes(activityId)
-  const wasCompleted = completedList.includes(activityId)
+  const startActivity = useCallback(
+    async (activityId: string) => {
+      if (getLists().inProgressList.includes(activityId)) return true
+      const generation = clearCount
+      try {
+        await mutateAsync(activityId)
+        return generation === clearCount
+      } catch {
+        return false
+      }
+    },
+    [mutateAsync],
+  )
 
-  setLists({
-    todoList: todoList.filter((id) => id !== activityId),
-    inProgressList: [...inProgressList, activityId],
-    completedList: completedList.filter((id) => id !== activityId),
-  })
-  try {
-    const saved = await requestStartActivity(activityId)
-    if (generation !== clearCount) return false
-    // The activity was completed while the start was in flight; the stale response must not undo that.
-    if (getLists().completedList.includes(activityId)) return true
-    setLists({ todoList: saved.todoList, inProgressList: saved.inProgressList })
-    return true
-  } catch {
-    if (generation !== clearCount) return false
-    const current = getLists()
-    setLists({
-      inProgressList: current.inProgressList.filter((id) => id !== activityId),
-      completedList:
-        wasCompleted && !current.completedList.includes(activityId)
-          ? [activityId, ...current.completedList]
-          : current.completedList,
-      todoList: wasInTodoList && !current.todoList.includes(activityId) ? [...current.todoList, activityId] : current.todoList,
-    })
-    Toast.show({ type: "error", text1: START_FAILED_MESSAGE, visibilityTime: 5000 })
-    return false
-  }
+  return { startActivity, isStarting: isPending }
 }
 
 function restoreInProgress(activityId: string) {
@@ -199,7 +210,6 @@ export function markActivityCompleted(activityId: string): void {
 
 export function clearTodoStore(): void {
   clearCount += 1
-  pendingStarts.clear()
   // reset() cancels an in-flight load and empties the cache without refetching for screens still mounted.
   queryClient.getQueryCache().find({ queryKey: LISTS_KEY })?.reset()
 }

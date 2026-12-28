@@ -24,9 +24,9 @@ import {
   clearTodoStore,
   markActivityCompleted,
   resetActivity,
-  startActivity,
   useCompletedList,
   useInProgressList,
+  useStartActivity,
   useTodoList,
   useToggleTodo,
 } from "@/lib/to-do/to-do-store"
@@ -145,6 +145,7 @@ describe("to-do store", () => {
     expect(mockShowToast).not.toHaveBeenCalled()
   })
   it("moves an activity from the to-do list to in progress when it is started", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId, boxingId])
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [boxingId], inProgressList: [pedalboardId] })
@@ -157,6 +158,7 @@ describe("to-do store", () => {
   })
 
   it("puts a started activity back on the to-do list and shows an error when starting fails", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockRejectedValueOnce(new Error("network error"))
@@ -169,6 +171,7 @@ describe("to-do store", () => {
   })
 
   it("doesn't toggle an activity that is in progress", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const toggleTodo = renderHook(() => useToggleTodo()).result.current
     await renderLoadedTodoList([pedalboardId])
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
@@ -181,6 +184,7 @@ describe("to-do store", () => {
   })
 
   it("moves an in-progress activity back to the to-do list when it is reset", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId, boxingId])
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [boxingId], inProgressList: [pedalboardId] })
@@ -195,6 +199,7 @@ describe("to-do store", () => {
   })
 
   it("re-syncs the lists instead of resetting when the server did not reset the activity", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     await renderLoadedTodoList([])
     const inProgress = renderHook(() => useInProgressList())
     const completed = renderHook(() => useCompletedList())
@@ -211,6 +216,7 @@ describe("to-do store", () => {
   })
 
   it("restores the activity and shows an error when a skipped reset cannot be re-synced", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
@@ -227,6 +233,7 @@ describe("to-do store", () => {
   })
 
   it("keeps the activity in progress and shows an error when resetting fails", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
@@ -253,6 +260,7 @@ describe("to-do store", () => {
   })
 
   it("takes a completed activity out of the completed list when it is started again", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [], completedList: [pedalboardId] })
     const completed = renderHook(() => useCompletedList())
     await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
@@ -264,6 +272,7 @@ describe("to-do store", () => {
   })
 
   it("keeps an activity completed when its start response arrives after it was completed", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     await renderLoadedTodoList([pedalboardId])
     const inProgress = renderHook(() => useInProgressList())
     const completed = renderHook(() => useCompletedList())
@@ -283,6 +292,7 @@ describe("to-do store", () => {
   })
 
   it("puts a restarted activity back in the completed list when starting fails", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [], completedList: [pedalboardId] })
     const completed = renderHook(() => useCompletedList())
     await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
@@ -294,6 +304,7 @@ describe("to-do store", () => {
   })
 
   it("keeps other activities' completions when a failed start restores its own", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [boxingId], completedList: [pedalboardId] })
     const completed = renderHook(() => useCompletedList())
     await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))

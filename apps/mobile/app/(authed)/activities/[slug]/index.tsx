@@ -27,9 +27,9 @@ import { useLoadRecommendationsIfMissing } from "@/lib/recommendations/use-load-
 import { colors } from "@/lib/theme/colors"
 import {
   resetActivity,
-  startActivity,
   useCompletedList,
   useInProgressList,
+  useStartActivity,
   useTodoList,
   useToggleTodo,
 } from "@/lib/to-do/to-do-store"
@@ -59,6 +59,7 @@ export default function ActivityDetailPage() {
   const todoList = useTodoList()
   const inProgressList = useInProgressList()
   const toggleTodo = useToggleTodo()
+  const { startActivity, isStarting } = useStartActivity()
   const { bottom: bottomInset } = useSafeAreaInsets()
   const completedList = useCompletedList()
   const [confirming, setConfirming] = useState<"end" | "again" | null>(null)
@@ -145,7 +146,7 @@ export default function ActivityDetailPage() {
   useFocusEffect(loadProgress)
 
   async function handleDoAgain() {
-    if (!activityId || resetting) return
+    if (!activityId || resetting || isStarting) return
     setConfirming(null)
     setCompletedKeys([])
     setCompleted(false)
@@ -280,7 +281,7 @@ export default function ActivityDetailPage() {
             completedKeys={completedKeys}
             completed={completed}
             onChallengePress={async (challengeKey) => {
-              if (progressStatus !== "ready" || resetting) return
+              if (progressStatus !== "ready" || resetting || isStarting) return
               if (!started && completedKeys.length > 0) {
                 setConfirming("again")
                 return
@@ -305,7 +306,7 @@ export default function ActivityDetailPage() {
         {completed && !started ? (
           <Pressable
             onPress={() => setConfirming("again")}
-            disabled={resetting}
+            disabled={resetting || isStarting}
             accessibilityRole="button"
             accessibilityLabel="Do this challenge again"
             className="mt-6 h-12 items-center justify-center rounded-2xl border border-emerald-200 bg-white active:bg-emerald-50"
