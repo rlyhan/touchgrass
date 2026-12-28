@@ -1,72 +1,43 @@
-// A module-level store rather than React context, because non-React code (fetchRecommendations in api.ts)
-// writes to it. useSyncExternalStore lets components re-render when it changes.
-import { useSyncExternalStore } from "react"
+// The user's recommendations response, held in the TanStack Query cache. The recommendations screen lists it;
+// browse and the activity page read why each activity matched and the user's interests from it.
+import { useQuery } from "@tanstack/react-query"
 
+import { setCachedPatternWeights } from "@/lib/patterns/cache"
 import { queryClient } from "@/lib/query-client"
-import type { ActivityField, MatchLabel } from "@touchgrass/types"
+import { fetchRecommendations } from "@/lib/recommendations/api"
+import type { ActivityField, MatchLabel, RecommendationsResponse } from "@touchgrass/types"
 
 export const RECOMMENDATIONS_KEY = ["recommendations"] as const
+const EMPTY_LABELS: Readonly<Record<string, MatchLabel>> = {}
+const EMPTY_INTERESTS: readonly ActivityField[] = []
 
-// Why each recommended activity matched, keyed by slug; browse sorts and labels cards with it, the activity page explains matches.
-let matchLabelsBySlug: Readonly<Record<string, MatchLabel>> = {}
-// The user's interests from the last recommendations fetch; the activity page uses them to explain why an activity matched.
-let lastFetchedInterests: readonly ActivityField[] = []
-// Counts store wipes (logout, preferences save) so stale in-flight fetches skip writing.
+// Bumped on clear (logout, preferences save) so a fetch started before it doesn't cache the previous user's pattern weights.
 let clearCount = 0
-// Callbacks React adds through subscribe, one per useMatchLabels or useInterests
-// call in a mounted component; notify() runs them all.
-const listeners = new Set<() => void>()
 
-function notify() {
-  listeners.forEach((listener) => listener())
+async function loadRecommendations(): Promise<RecommendationsResponse> {
+  const generation = clearCount
+  const response = await fetchRecommendations()
+  if (generation === clearCount && response.patternWeights) setCachedPatternWeights(response.patternWeights)
+  return response
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  return () => {
-    listeners.delete(listener)
-  }
-}
-
-function getMatchLabelsBySlugSnapshot() {
-  return matchLabelsBySlug
-}
-
-function getLastFetchedInterestsSnapshot() {
-  return lastFetchedInterests
-}
-
-export function setMatchLabels(labelsBySlug: Record<string, MatchLabel>): void {
-  matchLabelsBySlug = labelsBySlug
-  notify()
-}
-
-export function setInterests(interests: ActivityField[]): void {
-  lastFetchedInterests = interests
-  notify()
-}
-
-// Bumped on clear (logout or a preferences save) so a fetch started before it can tell its response is stale.
-export function getRecommendationsGeneration(): number {
-  return clearCount
-}
-
+// Drops the cached recommendations, cancelling a fetch in flight, and refetches them for screens still mounted.
 export function clearRecommendationStore(): void {
   clearCount += 1
-  matchLabelsBySlug = {}
-  lastFetchedInterests = []
-  notify()
-  // Drops the cached recommendations and refetches them for a mounted recommendations screen.
   void queryClient.resetQueries({ queryKey: RECOMMENDATIONS_KEY })
 }
 
-// React hooks for reading the store. Each subscribes the calling component via useSyncExternalStore and
-// re-renders it only when the value it reads is replaced, so screens stay in sync with fetches and wipes.
+const selectMatchLabels = (response: RecommendationsResponse) => response.matchLabels
+const selectInterests = (response: RecommendationsResponse) => response.interests
+
+export function useRecommendations() {
+  return useQuery({ queryKey: RECOMMENDATIONS_KEY, queryFn: loadRecommendations }, queryClient)
+}
+
 export function useMatchLabels(): Readonly<Record<string, MatchLabel>> {
-  return useSyncExternalStore(subscribe, getMatchLabelsBySlugSnapshot, getMatchLabelsBySlugSnapshot)
+  return useQuery({ queryKey: RECOMMENDATIONS_KEY, queryFn: loadRecommendations, select: selectMatchLabels }, queryClient).data ?? EMPTY_LABELS
 }
 
 export function useInterests(): readonly ActivityField[] {
-  return useSyncExternalStore(subscribe, getLastFetchedInterestsSnapshot, getLastFetchedInterestsSnapshot)
+  return useQuery({ queryKey: RECOMMENDATIONS_KEY, queryFn: loadRecommendations, select: selectInterests }, queryClient).data ?? EMPTY_INTERESTS
 }
-

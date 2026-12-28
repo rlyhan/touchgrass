@@ -1,6 +1,5 @@
-import { useQuery } from "@tanstack/react-query"
 import { router, type Href } from "expo-router"
-import { useCallback, useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { ActivityIndicator, Text, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 
@@ -10,42 +9,25 @@ import { ActivityListScreen } from "@/components/activities/activity-list-screen
 import { PrimaryButton } from "@/components/ui/primary-button"
 import { ONBOARDING_ROUTES } from "@/lib/onboarding/routes"
 import { getCachedPatternWeights } from "@/lib/patterns/cache"
-import {
-  fetchRecommendations,
-  ProfileNotFoundError,
-  UnauthenticatedError,
-} from "@/lib/recommendations/api"
-import { RECOMMENDATIONS_KEY } from "@/lib/recommendations/recommendation-store"
-import { queryClient } from "@/lib/query-client"
+import { ProfileNotFoundError, UnauthenticatedError } from "@/lib/recommendations/api"
+import { useRecommendations } from "@/lib/recommendations/recommendation-store"
 import { colors } from "@/lib/theme/colors"
 import type { Activity } from "@touchgrass/types"
 
-export default function RecommendationsPage() {
-  const fetcher = useCallback(async (): Promise<Activity[]> => {
-    try {
-      return await fetchRecommendations()
-    } catch (err) {
-      if (err instanceof UnauthenticatedError) {
-        router.replace("/sign-in" as Href)
-        return []
-      }
-      // The user is authenticated but has no profile — most likely because
-      // onboarding was interrupted before profile creation completed. Send
-      // them back to finish it rather than leaving them on a dead-end error.
-      if (err instanceof ProfileNotFoundError) {
-        router.replace(ONBOARDING_ROUTES.basicDetails as Href)
-        return []
-      }
-      throw err
-    }
-  }, [])
+const EMPTY_RECOMMENDATIONS: Activity[] = []
 
-  const {
-    data: recommendations = [],
-    status,
-    isFetching,
-    refetch,
-  } = useQuery({ queryKey: RECOMMENDATIONS_KEY, queryFn: fetcher }, queryClient)
+export default function RecommendationsPage() {
+  const { data, status, isFetching, error, refetch } = useRecommendations()
+  const recommendations = data?.recommendations ?? EMPTY_RECOMMENDATIONS
+
+  const redirecting = error instanceof UnauthenticatedError || error instanceof ProfileNotFoundError
+
+  useEffect(() => {
+    if (error instanceof UnauthenticatedError) router.replace("/sign-in" as Href)
+    // The user is authenticated but has no profile, most likely because onboarding was interrupted
+    // before profile creation completed. Send them back to finish it rather than to a dead-end error.
+    if (error instanceof ProfileNotFoundError) router.replace(ONBOARDING_ROUTES.basicDetails as Href)
+  }, [error])
   const patternWeights = getCachedPatternWeights()
 
   const listHeader = useMemo(
@@ -69,7 +51,7 @@ export default function RecommendationsPage() {
       <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
         <View className="flex-1 items-center justify-center px-8">
           <GrassLogo />
-          {status === "pending" || isFetching ? (
+          {status === "pending" || isFetching || redirecting ? (
             <ActivityIndicator
               size="large"
               color={colors.warm.spinner}

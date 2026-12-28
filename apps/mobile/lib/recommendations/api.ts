@@ -6,12 +6,6 @@ import type {
 import { UnauthenticatedError } from "@/lib/auth/errors"
 import { authedFetch } from "@/lib/auth/fetch"
 import { apiUrl } from "@/lib/config"
-import { setCachedPatternWeights } from "@/lib/patterns/cache"
-import {
-  getRecommendationsGeneration,
-  setInterests,
-  setMatchLabels,
-} from "@/lib/recommendations/recommendation-store"
 
 export { UnauthenticatedError } from "@/lib/auth/errors"
 
@@ -28,8 +22,7 @@ export class ProfileNotFoundError extends Error {
   }
 }
 
-export async function fetchRecommendations(): Promise<Activity[]> {
-  const generation = getRecommendationsGeneration()
+export async function fetchRecommendations(): Promise<RecommendationsResponse> {
   const response = await authedFetch(apiUrl("/recommendations"))
 
   if (response.status === 401) {
@@ -46,15 +39,13 @@ export async function fetchRecommendations(): Promise<Activity[]> {
 
   const body = (await response.json()) as RecommendationsResponse
   const recommendations = body.recommendations ?? []
-  // A logout during the request means this response belongs to the previous user.
-  if (generation !== getRecommendationsGeneration()) return recommendations
-  if (body.patternWeights) {
-    setCachedPatternWeights(body.patternWeights)
-  }
-  setMatchLabels(body.matchLabels ?? {})
-  setInterests(body.interests ?? [])
   for (const activity of recommendations) activityCache.set(activity.slug, activity)
-  return recommendations
+  return {
+    recommendations,
+    patternWeights: body.patternWeights,
+    matchLabels: body.matchLabels ?? {},
+    interests: body.interests ?? [],
+  }
 }
 
 export async function fetchActivityBySlug(slug: string): Promise<Activity | null> {

@@ -41,7 +41,7 @@ jest.mock("@/components/activities/activity-card", () => require("@/test-utils/m
 // ── typed references to mocked modules ────────────────────────────────────────
 import * as Api from "@/lib/recommendations/api"
 import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
-import type { Activity } from "@touchgrass/types"
+import type { Activity, RecommendationsResponse } from "@touchgrass/types"
 import * as ExpoRouter from "expo-router"
 
 const mockPush = jest.mocked(ExpoRouter.router.push)
@@ -50,6 +50,10 @@ const mockFetchRecommendations = jest.mocked(Api.fetchRecommendations)
 
 // ── fixtures ──────────────────────────────────────────────────────────────────
 const RECS: Activity[] = [RECOMMENDATIONS[0], RECOMMENDATIONS[1]]
+
+function responseWith(recommendations: Activity[]): RecommendationsResponse {
+  return { recommendations, matchLabels: {}, interests: [] } as unknown as RecommendationsResponse
+}
 
 import RecommendationsPage from "@/app/(authed)/(tabs)/recommendations"
 import { queryClient } from "@/lib/query-client"
@@ -71,7 +75,7 @@ describe("RecommendationsPage", () => {
   })
 
   it("renders one card per recommendation when the fetch resolves", async () => {
-    mockFetchRecommendations.mockResolvedValue(RECS)
+    mockFetchRecommendations.mockResolvedValue(responseWith(RECS))
     render(<RecommendationsPage />)
 
     await waitFor(() => {
@@ -83,8 +87,8 @@ describe("RecommendationsPage", () => {
   })
 
   it("fetches again when the recommendation store is cleared", async () => {
-    mockFetchRecommendations.mockResolvedValueOnce(RECS)
-    mockFetchRecommendations.mockResolvedValueOnce([RECS[1]])
+    mockFetchRecommendations.mockResolvedValueOnce(responseWith(RECS))
+    mockFetchRecommendations.mockResolvedValueOnce(responseWith([RECS[1]]))
     render(<RecommendationsPage />)
     await screen.findByText(RECS[0].title)
 
@@ -100,7 +104,7 @@ describe("RecommendationsPage", () => {
   })
 
   it("pushes the activity's detail route when a card is pressed", async () => {
-    mockFetchRecommendations.mockResolvedValue(RECS)
+    mockFetchRecommendations.mockResolvedValue(responseWith(RECS))
     render(<RecommendationsPage />)
 
     const card = await screen.findByRole("button", {
@@ -112,7 +116,7 @@ describe("RecommendationsPage", () => {
   })
 
   it("pushes the browse route when the browse CTA is pressed", async () => {
-    mockFetchRecommendations.mockResolvedValue(RECS)
+    mockFetchRecommendations.mockResolvedValue(responseWith(RECS))
     render(<RecommendationsPage />)
 
     fireEvent.press(
@@ -136,7 +140,7 @@ describe("RecommendationsPage", () => {
 
   it("shows an error state on generic failure and retries on Try again", async () => {
     mockFetchRecommendations.mockRejectedValueOnce(new Error("boom"))
-    mockFetchRecommendations.mockResolvedValueOnce(RECS)
+    mockFetchRecommendations.mockResolvedValueOnce(responseWith(RECS))
 
     render(<RecommendationsPage />)
 
