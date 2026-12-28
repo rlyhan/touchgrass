@@ -1,5 +1,6 @@
+import { useQuery } from "@tanstack/react-query"
 import { router, type Href } from "expo-router"
-import { useCallback, useEffect, useMemo, useRef } from "react"
+import { useCallback, useMemo } from "react"
 import { ActivityIndicator, Text, View } from "react-native"
 import { SafeAreaView } from "react-native-safe-area-context"
 
@@ -14,9 +15,9 @@ import {
   ProfileNotFoundError,
   UnauthenticatedError,
 } from "@/lib/recommendations/api"
-import { useRecommendationsGeneration } from "@/lib/recommendations/recommendation-store"
+import { RECOMMENDATIONS_KEY } from "@/lib/recommendations/recommendation-store"
+import { queryClient } from "@/lib/query-client"
 import { colors } from "@/lib/theme/colors"
-import { useAsyncData } from "@/lib/use-async-data"
 import type { Activity } from "@touchgrass/types"
 
 export default function RecommendationsPage() {
@@ -39,15 +40,12 @@ export default function RecommendationsPage() {
     }
   }, [])
 
-  const { data: recommendations = [], status, reload } = useAsyncData(fetcher)
-  const generation = useRecommendationsGeneration()
-  const loadedGeneration = useRef(generation)
-
-  useEffect(() => {
-    if (generation === loadedGeneration.current) return
-    loadedGeneration.current = generation
-    reload()
-  }, [generation, reload])
+  const {
+    data: recommendations = [],
+    status,
+    isFetching,
+    refetch,
+  } = useQuery({ queryKey: RECOMMENDATIONS_KEY, queryFn: fetcher }, queryClient)
   const patternWeights = getCachedPatternWeights()
 
   const listHeader = useMemo(
@@ -66,12 +64,12 @@ export default function RecommendationsPage() {
     [patternWeights],
   )
 
-  if (status !== "ready") {
+  if (status !== "success") {
     return (
       <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
         <View className="flex-1 items-center justify-center px-8">
           <GrassLogo />
-          {status === "loading" ? (
+          {status === "pending" || isFetching ? (
             <ActivityIndicator
               size="large"
               color={colors.warm.spinner}
@@ -83,7 +81,7 @@ export default function RecommendationsPage() {
                 Couldn&apos;t load your recommendations.
               </Text>
               <View className="mt-8 w-full">
-                <PrimaryButton label="Try again" onPress={reload} />
+                <PrimaryButton label="Try again" onPress={() => refetch()} />
               </View>
             </>
           )}

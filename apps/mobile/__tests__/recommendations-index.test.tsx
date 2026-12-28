@@ -52,12 +52,14 @@ const mockFetchRecommendations = jest.mocked(Api.fetchRecommendations)
 const RECS: Activity[] = [RECOMMENDATIONS[0], RECOMMENDATIONS[1]]
 
 import RecommendationsPage from "@/app/(authed)/(tabs)/recommendations"
+import { queryClient } from "@/lib/query-client"
 import { clearRecommendationStore } from "@/lib/recommendations/recommendation-store"
 
 // ── tests ─────────────────────────────────────────────────────────────────────
 describe("RecommendationsPage", () => {
   beforeEach(() => {
     jest.clearAllMocks()
+    queryClient.clear()
   })
 
   it("shows a spinner while recommendations are loading", () => {

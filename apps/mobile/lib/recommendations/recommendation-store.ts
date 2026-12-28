@@ -2,15 +2,18 @@
 // writes to it. useSyncExternalStore lets components re-render when it changes.
 import { useSyncExternalStore } from "react"
 
+import { queryClient } from "@/lib/query-client"
 import type { ActivityField, MatchLabel } from "@touchgrass/types"
+
+export const RECOMMENDATIONS_KEY = ["recommendations"] as const
 
 // Why each recommended activity matched, keyed by slug; browse sorts and labels cards with it, the activity page explains matches.
 let matchLabelsBySlug: Readonly<Record<string, MatchLabel>> = {}
 // The user's interests from the last recommendations fetch; the activity page uses them to explain why an activity matched.
 let lastFetchedInterests: readonly ActivityField[] = []
-// Counts store wipes (logout, preferences save); stale in-flight fetches skip writing, and the recommendations screen refetches when it changes.
+// Counts store wipes (logout, preferences save) so stale in-flight fetches skip writing.
 let clearCount = 0
-// Callbacks React adds through subscribe, one per useMatchLabels, useInterests or useRecommendationsGeneration
+// Callbacks React adds through subscribe, one per useMatchLabels or useInterests
 // call in a mounted component; notify() runs them all.
 const listeners = new Set<() => void>()
 
@@ -33,10 +36,6 @@ function getLastFetchedInterestsSnapshot() {
   return lastFetchedInterests
 }
 
-function getClearCountSnapshot() {
-  return clearCount
-}
-
 export function setMatchLabels(labelsBySlug: Record<string, MatchLabel>): void {
   matchLabelsBySlug = labelsBySlug
   notify()
@@ -57,6 +56,8 @@ export function clearRecommendationStore(): void {
   matchLabelsBySlug = {}
   lastFetchedInterests = []
   notify()
+  // Drops the cached recommendations and refetches them for a mounted recommendations screen.
+  void queryClient.resetQueries({ queryKey: RECOMMENDATIONS_KEY })
 }
 
 // React hooks for reading the store. Each subscribes the calling component via useSyncExternalStore and
@@ -69,6 +70,3 @@ export function useInterests(): readonly ActivityField[] {
   return useSyncExternalStore(subscribe, getLastFetchedInterestsSnapshot, getLastFetchedInterestsSnapshot)
 }
 
-export function useRecommendationsGeneration(): number {
-  return useSyncExternalStore(subscribe, getClearCountSnapshot, getClearCountSnapshot)
-}

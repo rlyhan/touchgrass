@@ -16,12 +16,11 @@ Replace the hand-written module stores in `apps/mobile/lib/` with TanStack Query
 - **Stage 3 — Start mutation:** same pattern. The "completed while start was in flight" check moves into `onSuccess`. Replace `pendingStarts` by disabling the start button while the mutation is pending.
 - **Stage 4a — Reset mutation:** `useResetActivity()` with the same pattern. `reset: false` still calls `refreshTodoLists()` until stage 5.
 - **Stage 4b — Replace `mutationCount`:** mutations cancel in-flight reads and refetch the lists once settled, so a load that raced a mutation is never left empty. Fixes the in-progress activity briefly showing as not started when it is started during the first load.
-- **Stage 5 — Completion, refresh and logout:**
-  - `markActivityCompleted` becomes `setQueryData` in the challenge screen.
-  - `refreshTodoLists` call sites use `refetch` or `invalidateQueries`.
-  - Logout calls `queryClient.clear()`; key the lists by user ID so in-flight responses can't reach the next user, then remove `clearCount`.
-- **Stage 6 — Recommendations store:** move `lib/recommendations/recommendation-store.ts` (match labels, last fetched interests) to Query.
-- **Stage 7 — Pattern weights cache:** move `lib/patterns/cache.ts` to Query.
+- **Stage 5 — dropped:** `markActivityCompleted` and `refreshTodoLists` already go through the cache after 4b. Keying lists by user ID is skipped; `clearCount` stays to guard in-flight requests across logout.
+- **Stage 6a — Recommendations screen query:** the screen loads `["recommendations"]` with `useQuery` instead of `useAsyncData`. `clearRecommendationStore` resets that query, replacing the generation-change reload.
+- **Stage 6b — Labels and interests from the query:** `useMatchLabels` and `useInterests` select from the recommendations query data. Delete the store's variables, listeners and setters, and `useLoadRecommendationsIfMissing`.
+- **Stage 7 — Pattern weights from the query:** select pattern weights from the same query data; delete `lib/patterns/cache.ts`.
+- **Stage 8 — Logout:** replace the three `clear…()` calls in the menu drawer with one `queryClient.clear()`.
 - **Tests:** each stage updates the tests it touches. Assertions after a cache write use `waitFor`, since Query notifies components one tick later.
 
 ## Notes
