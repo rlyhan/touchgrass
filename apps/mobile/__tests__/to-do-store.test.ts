@@ -325,4 +325,29 @@ describe("to-do store", () => {
     await expect(started).resolves.toBe(false)
     await waitFor(() => expect(completed.result.current).toEqual([pedalboardId, boxingId]))
   })
+
+  it("keeps an activity in progress when it is started before the first load finishes", async () => {
+    const notStarted = { todoList: [pedalboardId], inProgressList: [], completedList: [] }
+    const started = { todoList: [], inProgressList: [pedalboardId], completedList: [] }
+    let serverStarted = false
+    let resolveLoad: (lists: typeof notStarted) => void = () => {}
+    mockFetchActivityLists.mockReturnValueOnce(new Promise((resolve) => (resolveLoad = resolve)))
+    mockFetchActivityLists.mockImplementation(() => Promise.resolve(serverStarted ? started : notStarted))
+    let resolveStart: (lists: { todoList: string[]; inProgressList: string[] }) => void = () => {}
+    mockRequestStartActivity.mockReturnValueOnce(new Promise((resolve) => (resolveStart = resolve)))
+    const inProgress = renderHook(() => useInProgressList())
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
+
+    act(() => {
+      void startActivity(pedalboardId)
+    })
+    await act(async () => resolveLoad(notStarted))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(inProgress.result.current).toEqual([pedalboardId])
+
+    serverStarted = true
+    await act(async () => resolveStart({ todoList: [], inProgressList: [pedalboardId] }))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(inProgress.result.current).toEqual([pedalboardId])
+  })
 })

@@ -35,8 +35,6 @@ const EMPTY_LISTS: ActivityLists = { todoList: EMPTY_IDS, inProgressList: EMPTY_
 
 // Bumped on logout so a request started for the previous user doesn't write into the cache.
 let clearCount = 0
-// Bumped by every local mutation so a load that raced one is refetched instead of applied.
-let mutationCount = 0
 
 function getLists(): ActivityLists {
   return queryClient.getQueryData<ActivityLists>(LISTS_KEY) ?? EMPTY_LISTS
@@ -46,21 +44,26 @@ function setLists(changes: Partial<ActivityLists>) {
   queryClient.setQueryData<ActivityLists>(LISTS_KEY, { ...getLists(), ...changes })
 }
 
-async function fetchListsAfterMutations(): Promise<ActivityLists> {
-  const mutationsAtStart = mutationCount
-  const lists = await fetchActivityLists()
-  return mutationsAtStart === mutationCount ? lists : fetchListsAfterMutations()
+// A load in flight would overwrite a local change with lists from before it, so it is cancelled and,
+// once the change settles, refetched. Returns whether a load was cancelled.
+async function cancelListsLoad(): Promise<boolean> {
+  const loading = queryClient.isFetching({ queryKey: LISTS_KEY }) > 0
+  await queryClient.cancelQueries({ queryKey: LISTS_KEY })
+  return loading
 }
 
-export function refreshTodoLists(): Promise<boolean> {
+function refetchIfLoadCancelled(context: { cancelledLoad: boolean } | undefined) {
+  if (context?.cancelledLoad) void queryClient.invalidateQueries({ queryKey: LISTS_KEY })
+}
+
+export async function refreshTodoLists(): Promise<boolean> {
   const generation = clearCount
-  return fetchListsAfterMutations()
-    .then((lists) => {
-      if (generation !== clearCount) return false
-      setLists(lists)
-      return true
-    })
-    .catch(() => false)
+  try {
+    await queryClient.fetchQuery({ queryKey: LISTS_KEY, queryFn: fetchActivityLists, staleTime: 0 })
+    return generation === clearCount
+  } catch {
+    return false
+  }
 }
 
 type ToggleVariables = { activityId: string; wasInList: boolean }
@@ -70,11 +73,13 @@ export function useToggleTodo(): (activityId: string) => void {
     {
       mutationFn: ({ activityId, wasInList }: ToggleVariables) =>
         wasInList ? removeFromTodoList(activityId) : addToTodoList(activityId),
-      onMutate: ({ activityId, wasInList }) => {
-        mutationCount += 1
+      onMutate: async ({ activityId, wasInList }) => {
+        const generation = clearCount
+        const cancelledLoad = await cancelListsLoad()
+        if (generation !== clearCount) return { generation, cancelledLoad: false }
         const { todoList } = getLists()
         setLists({ todoList: wasInList ? todoList.filter((id) => id !== activityId) : [...todoList, activityId] })
-        return { generation: clearCount }
+        return { generation, cancelledLoad }
       },
       onSuccess: (saved, { wasInList }, context) => {
         if (context.generation !== clearCount) return
@@ -87,6 +92,7 @@ export function useToggleTodo(): (activityId: string) => void {
         setLists({ todoList: wasInList ? [...todoList, activityId] : todoList.filter((id) => id !== activityId) })
         Toast.show({ type: "error", text1: wasInList ? REMOVE_FAILED_MESSAGE : ADD_FAILED_MESSAGE, visibilityTime: 5000 })
       },
+      onSettled: (_data, _error, _variables, context) => refetchIfLoadCancelled(context),
     },
     queryClient,
   )
@@ -105,8 +111,10 @@ export function useStartActivity(): { startActivity: (activityId: string) => Pro
   const { mutateAsync, isPending } = useMutation(
     {
       mutationFn: (activityId: string) => requestStartActivity(activityId),
-      onMutate: (activityId) => {
-        mutationCount += 1
+      onMutate: async (activityId) => {
+        const generation = clearCount
+        const cancelledLoad = await cancelListsLoad()
+        if (generation !== clearCount) return { generation, cancelledLoad: false }
         const { todoList, inProgressList, completedList } = getLists()
         setLists({
           todoList: todoList.filter((id) => id !== activityId),
@@ -114,7 +122,8 @@ export function useStartActivity(): { startActivity: (activityId: string) => Pro
           completedList: completedList.filter((id) => id !== activityId),
         })
         return {
-          generation: clearCount,
+          generation,
+          cancelledLoad,
           wasInTodoList: todoList.includes(activityId),
           wasCompleted: completedList.includes(activityId),
         }
@@ -136,6 +145,7 @@ export function useStartActivity(): { startActivity: (activityId: string) => Pro
         })
         Toast.show({ type: "error", text1: START_FAILED_MESSAGE, visibilityTime: 5000 })
       },
+      onSettled: (_data, _error, _variables, context) => refetchIfLoadCancelled(context),
     },
     queryClient,
   )
@@ -171,14 +181,16 @@ export function useResetActivity(): (activityId: string, attemptId: string) => P
   const { mutateAsync } = useMutation(
     {
       mutationFn: ({ activityId, attemptId }: ResetVariables) => requestResetActivity(activityId, attemptId),
-      onMutate: ({ activityId }) => {
-        mutationCount += 1
+      onMutate: async ({ activityId }) => {
+        const generation = clearCount
+        const cancelledLoad = await cancelListsLoad()
+        if (generation !== clearCount) return { generation, cancelledLoad: false }
         const { todoList, inProgressList } = getLists()
         setLists({
           inProgressList: inProgressList.filter((id) => id !== activityId),
           todoList: todoList.includes(activityId) ? todoList : [...todoList, activityId],
         })
-        return { generation: clearCount }
+        return { generation, cancelledLoad }
       },
       onSuccess: async (saved, { activityId }, context) => {
         if (context.generation !== clearCount) return
@@ -201,6 +213,7 @@ export function useResetActivity(): (activityId: string, attemptId: string) => P
         restoreInProgress(activityId)
         Toast.show({ type: "error", text1: RESET_FAILED_MESSAGE, visibilityTime: 5000 })
       },
+      onSettled: (_data, _error, _variables, context) => refetchIfLoadCancelled(context),
     },
     queryClient,
   )
@@ -216,11 +229,15 @@ export function useResetActivity(): (activityId: string, attemptId: string) => P
 
 // The server completes an activity when its last challenge is saved; this mirrors that locally.
 export function markActivityCompleted(activityId: string): void {
-  mutationCount += 1
-  const { inProgressList, completedList } = getLists()
-  setLists({
-    inProgressList: inProgressList.filter((id) => id !== activityId),
-    completedList: [activityId, ...completedList.filter((id) => id !== activityId)],
+  const generation = clearCount
+  void cancelListsLoad().then((cancelledLoad) => {
+    if (generation !== clearCount) return
+    const { inProgressList, completedList } = getLists()
+    setLists({
+      inProgressList: inProgressList.filter((id) => id !== activityId),
+      completedList: [activityId, ...completedList.filter((id) => id !== activityId)],
+    })
+    refetchIfLoadCancelled({ cancelledLoad })
   })
 }
 
@@ -235,7 +252,7 @@ const selectInProgressList = (lists: ActivityLists) => lists.inProgressList
 const selectCompletedList = (lists: ActivityLists) => lists.completedList
 
 function useActivityLists<T>(select: (lists: ActivityLists) => T) {
-  return useQuery({ queryKey: LISTS_KEY, queryFn: fetchListsAfterMutations, select }, queryClient)
+  return useQuery({ queryKey: LISTS_KEY, queryFn: fetchActivityLists, select }, queryClient)
 }
 
 export function useTodoList(): readonly string[] {
@@ -251,6 +268,5 @@ export function useCompletedList(): readonly string[] {
 }
 
 export function useTodoListLoaded(): boolean {
-  const { isSuccess, isFetching } = useActivityLists(selectTodoList)
-  return isSuccess && !isFetching
+  return useActivityLists(selectTodoList).isSuccess
 }
