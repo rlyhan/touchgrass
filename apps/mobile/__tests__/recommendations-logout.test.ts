@@ -13,10 +13,10 @@ import { act, renderHook, waitFor } from "@testing-library/react-native"
 import type { ActivityField, PatternTypeId, RecommendationsResponse } from "@touchgrass/types"
 
 import { authedFetch } from "@/lib/auth/fetch"
+import { clearUserData } from "@/lib/clear-user-data"
 import { queryClient } from "@/lib/query-client"
 import {
   RECOMMENDATIONS_KEY,
-  clearRecommendationStore,
   useInterests,
   useMatchLabels,
   useRecommendations,
@@ -55,7 +55,7 @@ async function loadRecommendations(body: RecommendationsResponse) {
 }
 
 function logOut() {
-  clearRecommendationStore()
+  clearUserData()
 }
 
 function readRecommendationState() {

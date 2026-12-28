@@ -17,14 +17,10 @@ jest.mock("expo-router", () => {
   }
 })
 
-const mockClearRecommendations = jest.fn()
-const mockClearTodo = jest.fn()
+const mockClearUserData = jest.fn()
 
-jest.mock("@/lib/recommendations/recommendation-store", () => ({
-  clearRecommendationStore: () => mockClearRecommendations(),
-}))
-jest.mock("@/lib/to-do/to-do-store", () => ({
-  clearTodoStore: () => mockClearTodo(),
+jest.mock("@/lib/clear-user-data", () => ({
+  clearUserData: () => mockClearUserData(),
 }))
 
 jest.mock("react-native-safe-area-context", () => require("@/test-utils/mocks").safeAreaMock)
@@ -37,8 +33,7 @@ import Toast from "react-native-toast-message"
 describe("(authed) layout gate", () => {
   beforeEach(() => {
     mockUseSession.mockReset()
-    mockClearRecommendations.mockReset()
-    mockClearTodo.mockReset()
+    mockClearUserData.mockReset()
   })
 
   it("shows a spinner while the session is pending", () => {
@@ -77,18 +72,17 @@ describe("(authed) layout gate", () => {
   it("clears cached per-user data when a different user signs in", () => {
     mockUseSession.mockReturnValue({ data: { user: { id: "u1" } }, isPending: false })
     render(<AuthedLayout />).unmount()
-    expect(mockClearTodo).not.toHaveBeenCalled()
+    expect(mockClearUserData).not.toHaveBeenCalled()
 
     mockUseSession.mockReturnValue({ data: { user: { id: "u2" } }, isPending: false })
     render(<AuthedLayout />)
-    expect(mockClearRecommendations).toHaveBeenCalledTimes(1)
-    expect(mockClearTodo).toHaveBeenCalledTimes(1)
+    expect(mockClearUserData).toHaveBeenCalledTimes(1)
   })
 
   it("keeps cached data when the same user signs in again", () => {
     mockUseSession.mockReturnValue({ data: { user: { id: "u2" } }, isPending: false })
     render(<AuthedLayout />).unmount()
     render(<AuthedLayout />)
-    expect(mockClearTodo).not.toHaveBeenCalled()
+    expect(mockClearUserData).not.toHaveBeenCalled()
   })
 })
