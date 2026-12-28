@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.11.1] - 2026-12-28 — Refactor: TanStack Query for mobile server state
+
+The mobile app's hand-written stores for to-do lists and recommendations are replaced with TanStack Query, and cached data is now cleared when a different user signs in.
+
+### Mobile (`apps/mobile`)
+
+- To-do lists and recommendations live in one shared TanStack Query cache (`lib/query-client.ts`).
+- Adding to the to-do list and starting or resetting an activity are query mutations, so a failed request undoes only that activity's change.
+- The start button is disabled while a start is running.
+- An activity started during the first list load no longer briefly shows as not started.
+- Match labels, interests and pattern weights are read from the recommendations response; `lib/patterns/cache.ts` and `use-load-recommendations-if-missing.ts` are removed.
+- Cached user data is cleared when a different user signs in, not only on logout.
+
 ## [1.11.0] - 2026-12-16 — Feat: Activity challenges
 
 Activities can define a sequence of challenges with materials. Signed-in users start an activity, answer each challenge in order, and see finished activities and their answers on a new Completed tab.
