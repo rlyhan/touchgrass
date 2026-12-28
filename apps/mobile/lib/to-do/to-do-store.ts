@@ -165,37 +165,53 @@ function restoreInProgress(activityId: string) {
   })
 }
 
-export async function resetActivity(activityId: string, attemptId: string): Promise<void> {
-  const { todoList, inProgressList } = getLists()
-  if (!inProgressList.includes(activityId)) return
-  mutationCount += 1
-  const generation = clearCount
+type ResetVariables = { activityId: string; attemptId: string }
 
-  setLists({
-    inProgressList: inProgressList.filter((id) => id !== activityId),
-    todoList: todoList.includes(activityId) ? todoList : [...todoList, activityId],
-  })
-  try {
-    const saved = await requestResetActivity(activityId, attemptId)
-    if (generation !== clearCount) return
-    if (!saved.reset) {
-      const refreshed = await refreshTodoLists()
-      if (generation !== clearCount) return
-      if (refreshed) {
-        Toast.show({ type: "info", text1: RESET_SKIPPED_MESSAGE, visibilityTime: 3000 })
-        return
-      }
-      restoreInProgress(activityId)
-      Toast.show({ type: "error", text1: RESET_FAILED_MESSAGE, visibilityTime: 5000 })
-      return
-    }
-    setLists({ todoList: saved.todoList, inProgressList: saved.inProgressList })
-    Toast.show({ type: "info", text1: RESET_MESSAGE, visibilityTime: 3000 })
-  } catch {
-    if (generation !== clearCount) return
-    restoreInProgress(activityId)
-    Toast.show({ type: "error", text1: RESET_FAILED_MESSAGE, visibilityTime: 5000 })
-  }
+export function useResetActivity(): (activityId: string, attemptId: string) => Promise<void> {
+  const { mutateAsync } = useMutation(
+    {
+      mutationFn: ({ activityId, attemptId }: ResetVariables) => requestResetActivity(activityId, attemptId),
+      onMutate: ({ activityId }) => {
+        mutationCount += 1
+        const { todoList, inProgressList } = getLists()
+        setLists({
+          inProgressList: inProgressList.filter((id) => id !== activityId),
+          todoList: todoList.includes(activityId) ? todoList : [...todoList, activityId],
+        })
+        return { generation: clearCount }
+      },
+      onSuccess: async (saved, { activityId }, context) => {
+        if (context.generation !== clearCount) return
+        if (!saved.reset) {
+          const refreshed = await refreshTodoLists()
+          if (context.generation !== clearCount) return
+          if (refreshed) {
+            Toast.show({ type: "info", text1: RESET_SKIPPED_MESSAGE, visibilityTime: 3000 })
+            return
+          }
+          restoreInProgress(activityId)
+          Toast.show({ type: "error", text1: RESET_FAILED_MESSAGE, visibilityTime: 5000 })
+          return
+        }
+        setLists({ todoList: saved.todoList, inProgressList: saved.inProgressList })
+        Toast.show({ type: "info", text1: RESET_MESSAGE, visibilityTime: 3000 })
+      },
+      onError: (_error, { activityId }, context) => {
+        if (context?.generation !== clearCount) return
+        restoreInProgress(activityId)
+        Toast.show({ type: "error", text1: RESET_FAILED_MESSAGE, visibilityTime: 5000 })
+      },
+    },
+    queryClient,
+  )
+
+  return useCallback(
+    async (activityId: string, attemptId: string) => {
+      if (!getLists().inProgressList.includes(activityId)) return
+      await mutateAsync({ activityId, attemptId }).catch(() => {})
+    },
+    [mutateAsync],
+  )
 }
 
 // The server completes an activity when its last challenge is saved; this mirrors that locally.

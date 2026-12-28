@@ -14,7 +14,8 @@ Replace the hand-written module stores in `apps/mobile/lib/` with TanStack Query
   - Existing mutation functions keep their logic but read and write the cache. Call sites are unchanged.
 - **Stage 2 — Toggle mutation:** `useToggleTodo()` with `onMutate` (optimistic update), `onError` (undo only this activity's change, toast), `onSuccess` (write server list, toast). Used by `activity-list.tsx` and the activity detail screen.
 - **Stage 3 — Start mutation:** same pattern. The "completed while start was in flight" check moves into `onSuccess`. Replace `pendingStarts` by disabling the start button while the mutation is pending.
-- **Stage 4 — Reset mutation:** same pattern. `reset: false` calls `invalidateQueries`, then shows the "already updated" toast. Replace `mutationCount` everywhere: mutations cancel in-flight reads and refetch the lists once settled, so a load that raced a mutation is never left empty.
+- **Stage 4a — Reset mutation:** `useResetActivity()` with the same pattern. `reset: false` still calls `refreshTodoLists()` until stage 5.
+- **Stage 4b — Replace `mutationCount`:** mutations cancel in-flight reads and refetch the lists once settled, so a load that raced a mutation is never left empty. Fixes the in-progress activity briefly showing as not started when it is started during the first load.
 - **Stage 5 — Completion, refresh and logout:**
   - `markActivityCompleted` becomes `setQueryData` in the challenge screen.
   - `refreshTodoLists` call sites use `refetch` or `invalidateQueries`.

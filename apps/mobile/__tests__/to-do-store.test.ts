@@ -23,9 +23,9 @@ import {
 import {
   clearTodoStore,
   markActivityCompleted,
-  resetActivity,
   useCompletedList,
   useInProgressList,
+  useResetActivity,
   useStartActivity,
   useTodoList,
   useToggleTodo,
@@ -184,6 +184,7 @@ describe("to-do store", () => {
   })
 
   it("moves an in-progress activity back to the to-do list when it is reset", async () => {
+    const resetActivity = renderHook(() => useResetActivity()).result.current
     const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId, boxingId])
     const inProgress = renderHook(() => useInProgressList())
@@ -199,6 +200,7 @@ describe("to-do store", () => {
   })
 
   it("re-syncs the lists instead of resetting when the server did not reset the activity", async () => {
+    const resetActivity = renderHook(() => useResetActivity()).result.current
     const { startActivity } = renderHook(() => useStartActivity()).result.current
     await renderLoadedTodoList([])
     const inProgress = renderHook(() => useInProgressList())
@@ -216,6 +218,7 @@ describe("to-do store", () => {
   })
 
   it("restores the activity and shows an error when a skipped reset cannot be re-synced", async () => {
+    const resetActivity = renderHook(() => useResetActivity()).result.current
     const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     const inProgress = renderHook(() => useInProgressList())
@@ -233,6 +236,7 @@ describe("to-do store", () => {
   })
 
   it("keeps the activity in progress and shows an error when resetting fails", async () => {
+    const resetActivity = renderHook(() => useResetActivity()).result.current
     const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     const inProgress = renderHook(() => useInProgressList())

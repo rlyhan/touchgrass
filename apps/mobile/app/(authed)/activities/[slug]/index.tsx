@@ -26,9 +26,9 @@ import { useInterests, useMatchLabels } from "@/lib/recommendations/recommendati
 import { useLoadRecommendationsIfMissing } from "@/lib/recommendations/use-load-recommendations-if-missing"
 import { colors } from "@/lib/theme/colors"
 import {
-  resetActivity,
   useCompletedList,
   useInProgressList,
+  useResetActivity,
   useStartActivity,
   useTodoList,
   useToggleTodo,
@@ -60,6 +60,7 @@ export default function ActivityDetailPage() {
   const inProgressList = useInProgressList()
   const toggleTodo = useToggleTodo()
   const { startActivity, isStarting } = useStartActivity()
+  const resetActivity = useResetActivity()
   const { bottom: bottomInset } = useSafeAreaInsets()
   const completedList = useCompletedList()
   const [confirming, setConfirming] = useState<"end" | "again" | null>(null)
