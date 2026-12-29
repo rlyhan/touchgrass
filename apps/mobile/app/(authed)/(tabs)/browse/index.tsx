@@ -11,7 +11,6 @@ import { useActivitySearch } from "@/lib/browse/use-activity-search"
 import { useRandomActivities } from "@/lib/browse/use-random-activities"
 import { getActivityTypeIcon, getFieldIcon } from "@/lib/icons"
 import { useMatchLabels } from "@/lib/recommendations/recommendation-store"
-import { useLoadRecommendationsIfMissing } from "@/lib/recommendations/use-load-recommendations-if-missing"
 import { colors } from "@/lib/theme/colors"
 import type { MatchLabel } from "@touchgrass/types"
 import { ACTIVITY_FIELDS, ACTIVITY_TYPES } from "@touchgrass/types/constants"
@@ -42,7 +41,6 @@ export default function BrowsePage() {
   const randomActivities = useRandomActivities()
   const search = useActivitySearch()
   const matchLabels = useMatchLabels()
-  useLoadRecommendationsIfMissing()
   const listRef = useRef<FlatList<ListedActivity>>(null)
   const [openFilterKey, setOpenFilterKey] = useState<string | null>(null)
 

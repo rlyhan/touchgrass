@@ -6,10 +6,8 @@ import Animated, { SlideInRight } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { signOut, useSession } from "@/lib/auth/client"
-import { clearPatternWeightsCache } from "@/lib/patterns/cache"
+import { clearUserData } from "@/lib/clear-user-data"
 import { PREFERENCES_ROUTES } from "@/lib/preferences/routes"
-import { clearRecommendationStore } from "@/lib/recommendations/recommendation-store"
-import { clearTodoStore } from "@/lib/to-do/to-do-store"
 import { colors } from "@/lib/theme/colors"
 
 type Props = {
@@ -44,10 +42,7 @@ export function MenuDrawer({ visible, onClose }: Props) {
       setLogOutFailed(true)
       return
     }
-    // Drop cached per-user data so the next user doesn't inherit it.
-    clearPatternWeightsCache()
-    clearRecommendationStore()
-    clearTodoStore()
+    clearUserData()
     onClose()
     router.replace("/sign-in" as Href)
   }

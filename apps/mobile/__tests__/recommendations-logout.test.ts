@@ -9,16 +9,17 @@ jest.mock("@/lib/config", () => ({
   apiUrl: (path: string) => `http://test${path}`,
 }))
 
-import { renderHook } from "@testing-library/react-native"
+import { act, renderHook, waitFor } from "@testing-library/react-native"
 import type { ActivityField, PatternTypeId, RecommendationsResponse } from "@touchgrass/types"
 
 import { authedFetch } from "@/lib/auth/fetch"
-import { clearPatternWeightsCache, getCachedPatternWeights } from "@/lib/patterns/cache"
-import { fetchRecommendations } from "@/lib/recommendations/api"
+import { clearUserData } from "@/lib/clear-user-data"
+import { queryClient } from "@/lib/query-client"
 import {
-  clearRecommendationStore,
+  RECOMMENDATIONS_KEY,
   useInterests,
   useMatchLabels,
+  useRecommendations,
 } from "@/lib/recommendations/recommendation-store"
 
 const mockAuthedFetch = jest.mocked(authedFetch)
@@ -40,21 +41,21 @@ function serverReply(body: RecommendationsResponse): Response {
 function startRecommendationsRequest() {
   let reply!: (response: Response) => void
   mockAuthedFetch.mockReturnValueOnce(new Promise<Response>((resolve) => (reply = resolve)))
-  const done = fetchRecommendations()
+  renderHook(() => useRecommendations()).unmount()
   return async (body: RecommendationsResponse) => {
     reply(serverReply(body))
-    await done
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
   }
 }
 
 async function loadRecommendations(body: RecommendationsResponse) {
   mockAuthedFetch.mockResolvedValueOnce(serverReply(body))
-  await fetchRecommendations()
+  const { result } = renderHook(() => useRecommendations())
+  await waitFor(() => expect(result.current.isSuccess).toBe(true))
 }
 
 function logOut() {
-  clearPatternWeightsCache()
-  clearRecommendationStore()
+  clearUserData()
 }
 
 function readRecommendationState() {
@@ -62,7 +63,7 @@ function readRecommendationState() {
     matchLabels: useMatchLabels(),
     interests: [...useInterests()],
   }))
-  return { ...result.current, patternWeights: getCachedPatternWeights() }
+  return { ...result.current, patternWeights: queryClient.getQueryData<RecommendationsResponse>(RECOMMENDATIONS_KEY)?.patternWeights }
 }
 
 const userA = responseFor("pottery", "1-HH", "Art")
@@ -71,6 +72,7 @@ const userB = responseFor("climbing", "2-LL", "Sports")
 beforeEach(() => {
   mockAuthedFetch.mockReset()
   logOut()
+  queryClient.clear()
 })
 
 describe("recommendations across logout", () => {

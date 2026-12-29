@@ -1,7 +1,7 @@
 {
   "name": "@touchgrass/mobile",
   "main": "index.js",
-  "version": "1.11.0",
+  "version": "1.11.1",
   "private": true,
   "scripts": {
     "start": "EXPO_NO_METRO_WORKSPACE_ROOT=1 expo start",
@@ -35,6 +35,7 @@
     "@react-navigation/bottom-tabs": "^7.4.0",
     "@react-navigation/elements": "^2.6.3",
     "@react-navigation/native": "^7.1.8",
+    "@tanstack/react-query": "^5.108.9",
     "@touchgrass/mocks": "*",
     "@touchgrass/types": "*",
     "better-auth": "^1.6.9",
