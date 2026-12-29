@@ -10,12 +10,8 @@ jest.mock("@/lib/auth/client", () => ({
   useSession: jest.fn(),
 }))
 
-jest.mock("@/lib/patterns/cache", () => ({
-  clearPatternWeightsCache: jest.fn(),
-}))
-
-jest.mock("@/lib/recommendations/recommendation-store", () => ({
-  clearRecommendationStore: jest.fn(),
+jest.mock("@/lib/clear-user-data", () => ({
+  clearUserData: jest.fn(),
 }))
 
 jest.mock("lucide-react-native", () => require("@/test-utils/mocks").lucideMock)
@@ -23,16 +19,14 @@ jest.mock("lucide-react-native", () => require("@/test-utils/mocks").lucideMock)
 jest.mock("react-native-safe-area-context", () => require("@/test-utils/mocks").safeAreaMock)
 
 import * as Auth from "@/lib/auth/client"
-import * as PatternsCache from "@/lib/patterns/cache"
-import * as RecommendationStore from "@/lib/recommendations/recommendation-store"
+import * as ClearUserData from "@/lib/clear-user-data"
 import * as ExpoRouter from "expo-router"
 
 import { MenuDrawer } from "@/components/navigation/menu-drawer"
 
 const mockSignOut = jest.mocked(Auth.signOut)
 const mockUseSession = jest.mocked(Auth.useSession)
-const mockClearCache = jest.mocked(PatternsCache.clearPatternWeightsCache)
-const mockClearRecommendationStore = jest.mocked(RecommendationStore.clearRecommendationStore)
+const mockClearUserData = jest.mocked(ClearUserData.clearUserData)
 const mockReplace = jest.mocked(ExpoRouter.router.replace)
 const mockPush = jest.mocked(ExpoRouter.router.push)
 
@@ -107,7 +101,7 @@ describe("MenuDrawer", () => {
     expect(mockPush).toHaveBeenCalledWith("/preferences/interests")
   })
 
-  it("logs out, clears cached weights, closes and goes to sign-in", async () => {
+  it("logs out, clears cached recommendations, closes and goes to sign-in", async () => {
     const onClose = jest.fn()
     mockSignOut.mockResolvedValue({ data: { success: true }, error: null } as never)
     render(<MenuDrawer visible onClose={onClose} />)
@@ -115,8 +109,7 @@ describe("MenuDrawer", () => {
     await pressLogOut()
 
     expect(mockSignOut).toHaveBeenCalledTimes(1)
-    expect(mockClearCache).toHaveBeenCalled()
-    expect(mockClearRecommendationStore).toHaveBeenCalled()
+    expect(mockClearUserData).toHaveBeenCalled()
     expect(onClose).toHaveBeenCalled()
     expect(mockReplace).toHaveBeenCalledWith("/sign-in")
   })
@@ -130,8 +123,7 @@ describe("MenuDrawer", () => {
 
     expect(onClose).not.toHaveBeenCalled()
     expect(mockReplace).not.toHaveBeenCalled()
-    expect(mockClearCache).not.toHaveBeenCalled()
-    expect(mockClearRecommendationStore).not.toHaveBeenCalled()
+    expect(mockClearUserData).not.toHaveBeenCalled()
     expect(screen.getByText("Couldn't log out. Try again.")).toBeTruthy()
     expect(screen.getByRole("button", { name: "Log out" })).toBeEnabled()
   })

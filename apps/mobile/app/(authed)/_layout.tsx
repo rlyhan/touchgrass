@@ -5,7 +5,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import { toastConfig } from "@/components/ui/toast"
 import { useSession } from "@/lib/auth/client"
+import { clearUserData } from "@/lib/clear-user-data"
 import { colors } from "@/lib/theme/colors"
+
+let lastUserId: string | undefined
+
+function clearCachesIfUserChanged(userId: string): void {
+  if (lastUserId !== undefined && lastUserId !== userId) {
+    clearUserData()
+  }
+  lastUserId = userId
+}
 
 export default function AuthedLayout() {
   const { data: session, isPending } = useSession()
@@ -22,6 +32,9 @@ export default function AuthedLayout() {
   if (!session?.user) {
     return <Redirect href={"/sign-in" as Href} />
   }
+
+  // Runs during render, not in an effect, so screens never read the previous user's cache.
+  clearCachesIfUserChanged(session.user.id)
 
   return (
     <>

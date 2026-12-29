@@ -23,12 +23,13 @@ import {
 import {
   clearTodoStore,
   markActivityCompleted,
-  resetActivity,
-  startActivity,
-  toggleTodoListItem,
   useCompletedList,
   useInProgressList,
+  useResetActivity,
+  useStartActivity,
   useTodoList,
+  useTodoListLoaded,
+  useToggleTodo,
 } from "@/lib/to-do/to-do-store"
 import Toast from "react-native-toast-message"
 
@@ -63,18 +64,19 @@ describe("to-do store", () => {
   })
 
   it("adds an activity straight away and keeps the list the server returns", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     let resolveAdd: (ids: string[]) => void = () => {}
     mockAddToTodoList.mockReturnValueOnce(new Promise((resolve) => (resolveAdd = resolve)))
 
     act(() => {
-      toggleTodoListItem(boxingId)
+      toggleTodo(boxingId)
     })
-    expect(result.current).toEqual([pedalboardId, boxingId])
+    await waitFor(() => expect(result.current).toEqual([pedalboardId, boxingId]))
 
     await act(async () => resolveAdd([pedalboardId, boxingId]))
     expect(mockAddToTodoList).toHaveBeenCalledWith(boxingId)
-    expect(result.current).toEqual([pedalboardId, boxingId])
+    await waitFor(() => expect(result.current).toEqual([pedalboardId, boxingId]))
     expect(mockShowToast).toHaveBeenCalledWith({
       type: "success",
       text1: "Added to your To-Do list.",
@@ -83,13 +85,14 @@ describe("to-do store", () => {
   })
 
   it("removes an activity that is already in the list", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId, boxingId])
     mockRemoveFromTodoList.mockResolvedValueOnce([boxingId])
 
-    await act(() => toggleTodoListItem(pedalboardId))
+    await act(() => toggleTodo(pedalboardId))
 
     expect(mockRemoveFromTodoList).toHaveBeenCalledWith(pedalboardId)
-    expect(result.current).toEqual([boxingId])
+    await waitFor(() => expect(result.current).toEqual([boxingId]))
     expect(mockShowToast).toHaveBeenCalledWith({
       type: "info",
       text1: "Removed from your To-Do list.",
@@ -98,12 +101,13 @@ describe("to-do store", () => {
   })
 
   it("rolls the change back when the request fails", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     mockAddToTodoList.mockRejectedValueOnce(new Error("Network down"))
 
-    await act(() => toggleTodoListItem(boxingId))
+    await act(() => toggleTodo(boxingId))
 
-    expect(result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith({
       type: "error",
       text1: "There was an error adding this activity to your To-Do list. Please try again later.",
@@ -112,12 +116,13 @@ describe("to-do store", () => {
   })
 
   it("rolls back a failed removal and shows the removal error", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     mockRemoveFromTodoList.mockRejectedValueOnce(new Error("Network down"))
 
-    await act(() => toggleTodoListItem(pedalboardId))
+    await act(() => toggleTodo(pedalboardId))
 
-    expect(result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith({
       type: "error",
       text1: "There was an error removing this activity from your To-Do list. Please try again later.",
@@ -126,20 +131,22 @@ describe("to-do store", () => {
   })
 
   it("ignores a response that arrives after logout", async () => {
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     let resolveAdd: (ids: string[]) => void = () => {}
     mockAddToTodoList.mockReturnValueOnce(new Promise((resolve) => (resolveAdd = resolve)))
 
     act(() => {
-      toggleTodoListItem(boxingId)
+      toggleTodo(boxingId)
     })
     act(() => clearTodoStore())
     await act(async () => resolveAdd([pedalboardId, boxingId]))
 
-    expect(result.current).toEqual([])
+    await waitFor(() => expect(result.current).toEqual([]))
     expect(mockShowToast).not.toHaveBeenCalled()
   })
   it("moves an activity from the to-do list to in progress when it is started", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId, boxingId])
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [boxingId], inProgressList: [pedalboardId] })
@@ -147,34 +154,39 @@ describe("to-do store", () => {
     await act(async () => startActivity(pedalboardId))
 
     expect(mockRequestStartActivity).toHaveBeenCalledWith(pedalboardId)
-    expect(result.current).toEqual([boxingId])
-    expect(inProgress.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(result.current).toEqual([boxingId]))
+    await waitFor(() => expect(inProgress.result.current).toEqual([pedalboardId]))
   })
 
   it("puts a started activity back on the to-do list and shows an error when starting fails", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockRejectedValueOnce(new Error("network error"))
 
     await act(async () => startActivity(pedalboardId))
 
-    expect(result.current).toEqual([pedalboardId])
-    expect(inProgress.result.current).toEqual([])
+    await waitFor(() => expect(result.current).toEqual([pedalboardId]))
+    await waitFor(() => expect(inProgress.result.current).toEqual([]))
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }))
   })
 
   it("doesn't toggle an activity that is in progress", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
+    const toggleTodo = renderHook(() => useToggleTodo()).result.current
     await renderLoadedTodoList([pedalboardId])
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
     await act(async () => startActivity(pedalboardId))
 
-    await act(async () => toggleTodoListItem(pedalboardId))
+    await act(async () => toggleTodo(pedalboardId))
 
     expect(mockAddToTodoList).not.toHaveBeenCalled()
     expect(mockRemoveFromTodoList).not.toHaveBeenCalled()
   })
 
   it("moves an in-progress activity back to the to-do list when it is reset", async () => {
+    const resetActivity = renderHook(() => useResetActivity()).result.current
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId, boxingId])
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [boxingId], inProgressList: [pedalboardId] })
@@ -184,11 +196,13 @@ describe("to-do store", () => {
     await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
     expect(mockRequestResetActivity).toHaveBeenCalledWith(pedalboardId, ATTEMPT_ID)
-    expect(result.current).toEqual([boxingId, pedalboardId])
-    expect(inProgress.result.current).toEqual([])
+    await waitFor(() => expect(result.current).toEqual([boxingId, pedalboardId]))
+    await waitFor(() => expect(inProgress.result.current).toEqual([]))
   })
 
   it("re-syncs the lists instead of resetting when the server did not reset the activity", async () => {
+    const resetActivity = renderHook(() => useResetActivity()).result.current
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     await renderLoadedTodoList([])
     const inProgress = renderHook(() => useInProgressList())
     const completed = renderHook(() => useCompletedList())
@@ -199,12 +213,14 @@ describe("to-do store", () => {
 
     await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
-    expect(inProgress.result.current).toEqual([])
-    expect(completed.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(inProgress.result.current).toEqual([]))
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "info", text1: "This activity has already been updated." }))
   })
 
   it("restores the activity and shows an error when a skipped reset cannot be re-synced", async () => {
+    const resetActivity = renderHook(() => useResetActivity()).result.current
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
@@ -214,13 +230,15 @@ describe("to-do store", () => {
 
     await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
-    expect(result.current).toEqual([])
-    expect(inProgress.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(result.current).toEqual([]))
+    await waitFor(() => expect(inProgress.result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }))
     expect(mockShowToast).not.toHaveBeenCalledWith(expect.objectContaining({ text1: "This activity has already been updated." }))
   })
 
   it("keeps the activity in progress and shows an error when resetting fails", async () => {
+    const resetActivity = renderHook(() => useResetActivity()).result.current
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     const { result } = await renderLoadedTodoList([pedalboardId])
     const inProgress = renderHook(() => useInProgressList())
     mockRequestStartActivity.mockResolvedValueOnce({ todoList: [], inProgressList: [pedalboardId] })
@@ -229,8 +247,8 @@ describe("to-do store", () => {
 
     await act(async () => resetActivity(pedalboardId, ATTEMPT_ID))
 
-    expect(result.current).toEqual([])
-    expect(inProgress.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(result.current).toEqual([]))
+    await waitFor(() => expect(inProgress.result.current).toEqual([pedalboardId]))
     expect(mockShowToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error" }))
   })
 
@@ -242,11 +260,12 @@ describe("to-do store", () => {
 
     act(() => markActivityCompleted(pedalboardId))
 
-    expect(inProgress.result.current).toEqual([])
-    expect(completed.result.current).toEqual([pedalboardId, boxingId])
+    await waitFor(() => expect(inProgress.result.current).toEqual([]))
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId, boxingId]))
   })
 
   it("takes a completed activity out of the completed list when it is started again", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [], completedList: [pedalboardId] })
     const completed = renderHook(() => useCompletedList())
     await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
@@ -254,10 +273,11 @@ describe("to-do store", () => {
 
     await act(async () => startActivity(pedalboardId))
 
-    expect(completed.result.current).toEqual([])
+    await waitFor(() => expect(completed.result.current).toEqual([]))
   })
 
   it("keeps an activity completed when its start response arrives after it was completed", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     await renderLoadedTodoList([pedalboardId])
     const inProgress = renderHook(() => useInProgressList())
     const completed = renderHook(() => useCompletedList())
@@ -272,11 +292,12 @@ describe("to-do store", () => {
     await act(async () => resolveStart({ todoList: [], inProgressList: [pedalboardId] }))
 
     await expect(started).resolves.toBe(true)
-    expect(inProgress.result.current).toEqual([])
-    expect(completed.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(inProgress.result.current).toEqual([]))
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
   })
 
   it("puts a restarted activity back in the completed list when starting fails", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [], completedList: [pedalboardId] })
     const completed = renderHook(() => useCompletedList())
     await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
@@ -284,10 +305,11 @@ describe("to-do store", () => {
 
     await act(async () => startActivity(pedalboardId))
 
-    expect(completed.result.current).toEqual([pedalboardId])
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
   })
 
   it("keeps other activities' completions when a failed start restores its own", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     mockFetchActivityLists.mockResolvedValueOnce({ todoList: [], inProgressList: [boxingId], completedList: [pedalboardId] })
     const completed = renderHook(() => useCompletedList())
     await waitFor(() => expect(completed.result.current).toEqual([pedalboardId]))
@@ -302,6 +324,71 @@ describe("to-do store", () => {
     await act(async () => rejectStart(new Error("network error")))
 
     await expect(started).resolves.toBe(false)
-    expect(completed.result.current).toEqual([pedalboardId, boxingId])
+    await waitFor(() => expect(completed.result.current).toEqual([pedalboardId, boxingId]))
+  })
+
+  it("keeps an activity in progress when it is started before the first load finishes", async () => {
+    const notStarted = { todoList: [pedalboardId], inProgressList: [], completedList: [] }
+    const started = { todoList: [], inProgressList: [pedalboardId], completedList: [] }
+    let serverStarted = false
+    let resolveLoad: (lists: typeof notStarted) => void = () => {}
+    mockFetchActivityLists.mockReturnValueOnce(new Promise((resolve) => (resolveLoad = resolve)))
+    mockFetchActivityLists.mockImplementation(() => Promise.resolve(serverStarted ? started : notStarted))
+    let resolveStart: (lists: { todoList: string[]; inProgressList: string[] }) => void = () => {}
+    mockRequestStartActivity.mockReturnValueOnce(new Promise((resolve) => (resolveStart = resolve)))
+    const inProgress = renderHook(() => useInProgressList())
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
+
+    act(() => {
+      void startActivity(pedalboardId)
+    })
+    await act(async () => resolveLoad(notStarted))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(inProgress.result.current).toEqual([pedalboardId])
+
+    serverStarted = true
+    await act(async () => resolveStart({ todoList: [], inProgressList: [pedalboardId] }))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(inProgress.result.current).toEqual([pedalboardId])
+  })
+
+  it("gives a second caller the pending start's result instead of reporting it started", async () => {
+    await renderLoadedTodoList([pedalboardId])
+    let rejectStart: (error: Error) => void = () => {}
+    mockRequestStartActivity.mockReturnValueOnce(new Promise((_resolve, reject) => (rejectStart = reject)))
+    const first = renderHook(() => useStartActivity()).result.current
+    const second = renderHook(() => useStartActivity()).result.current
+
+    let firstResult: Promise<boolean> = Promise.resolve(true)
+    let secondResult: Promise<boolean> = Promise.resolve(true)
+    act(() => {
+      firstResult = first.startActivity(pedalboardId)
+    })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    act(() => {
+      secondResult = second.startActivity(pedalboardId)
+    })
+    await act(async () => rejectStart(new Error("network")))
+
+    await expect(firstResult).resolves.toBe(false)
+    await expect(secondResult).resolves.toBe(false)
+    expect(mockRequestStartActivity).toHaveBeenCalledTimes(1)
+  })
+
+  it("doesn't report the lists loaded when only a local edit follows a failed load", async () => {
+    mockFetchActivityLists.mockRejectedValueOnce(new Error("network"))
+    const loaded = renderHook(() => useTodoListLoaded())
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    let rejectRefetch: (error: Error) => void = () => {}
+    mockFetchActivityLists.mockReturnValueOnce(new Promise((_resolve, reject) => (rejectRefetch = reject)))
+    mockAddToTodoList.mockResolvedValueOnce([pedalboardId])
+    const toggle = renderHook(() => useToggleTodo()).result.current
+
+    await act(async () => toggle(pedalboardId))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)))
+    expect(loaded.result.current).toBe(false)
+
+    await act(async () => rejectRefetch(new Error("network")))
+    expect(loaded.result.current).toBe(false)
   })
 })

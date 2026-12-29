@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native"
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react-native"
 import { ActivityIndicator } from "react-native"
 
 const mockFocusEffects: (() => void)[] = []
@@ -31,7 +31,7 @@ import TodoPage from "@/app/(authed)/(tabs)/to-do"
 import { ActivityCard } from "@/components/activities/activity-card"
 import { UnauthenticatedError } from "@/lib/auth/errors"
 import * as TodoApi from "@/lib/to-do/api"
-import { clearTodoStore, markActivityCompleted, startActivity, toggleTodoListItem } from "@/lib/to-do/to-do-store"
+import { clearTodoStore, markActivityCompleted, useStartActivity } from "@/lib/to-do/to-do-store"
 
 const mockFetchTodoActivities = jest.mocked(TodoApi.fetchTodoActivities)
 const mockFetchActivityLists = jest.mocked(TodoApi.fetchActivityLists)
@@ -66,9 +66,9 @@ describe("To-Do page", () => {
     render(<TodoPage />)
     await screen.findByText(pedalboard.title)
 
-    await act(() => toggleTodoListItem(pedalboard.id))
+    act(() => screen.UNSAFE_getAllByType(ActivityCard)[0]?.props.onTodoPress())
 
-    expect(screen.queryByText(pedalboard.title)).toBeNull()
+    await waitFor(() => expect(screen.queryByText(pedalboard.title)).toBeNull())
     expect(screen.getByText(boxing.title)).toBeTruthy()
   })
 
@@ -122,12 +122,13 @@ describe("To-Do page", () => {
   })
 
   it("moves an activity to In progress as soon as it is started", async () => {
+    const { startActivity } = renderHook(() => useStartActivity()).result.current
     mockStartActivity.mockResolvedValue({ todoList: [boxing.id], inProgressList: [pedalboard.id] })
     render(<TodoPage />)
     await screen.findByText(pedalboard.title)
 
     await act(() => startActivity(pedalboard.id))
-    expect(screen.queryByText(pedalboard.title)).toBeNull()
+    await waitFor(() => expect(screen.queryByText(pedalboard.title)).toBeNull())
 
     fireEvent.press(screen.getByRole("button", { name: "In progress" }))
     expect(screen.getByText(pedalboard.title)).toBeTruthy()
@@ -164,7 +165,7 @@ describe("To-Do page", () => {
     await screen.findByText(pedalboard.title)
 
     act(() => markActivityCompleted(pedalboard.id))
-    expect(screen.queryByText(pedalboard.title)).toBeNull()
+    await waitFor(() => expect(screen.queryByText(pedalboard.title)).toBeNull())
 
     fireEvent.press(screen.getByRole("button", { name: "Completed" }))
     expect(screen.getByText(pedalboard.title)).toBeTruthy()

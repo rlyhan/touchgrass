@@ -13,7 +13,7 @@ jest.mock("@/lib/browse/api", () => ({
 }))
 
 jest.mock("@/lib/recommendations/api", () => ({
-  fetchRecommendations: jest.fn(() => Promise.resolve([])),
+  fetchRecommendations: jest.fn(() => Promise.resolve({ recommendations: [], matchLabels: {}, interests: [] })),
 }))
 
 // ── heavy native deps ─────────────────────────────────────────────────────────
@@ -33,7 +33,8 @@ jest.mock("@/components/activities/activity-card", () => require("@/test-utils/m
 
 import * as BrowseApi from "@/lib/browse/api"
 import * as RecommendationsApi from "@/lib/recommendations/api"
-import { clearRecommendationStore, setMatchLabels } from "@/lib/recommendations/recommendation-store"
+import { clearRecommendationStore } from "@/lib/recommendations/recommendation-store"
+import { recommendationsResponse, setMatchLabels } from "@/test-utils/recommendations"
 import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 import type { Activity } from "@touchgrass/types"
 import { Image } from "expo-image"
@@ -108,10 +109,7 @@ describe("BrowsePage", () => {
   it("fetches recommendations when none are loaded, then labels the activities", async () => {
     const randomActivities = RECOMMENDATIONS.slice(20, 30)
     const personalityMatchSlug = randomActivities[3].slug
-    mockFetchRecommendations.mockImplementationOnce(async () => {
-      setMatchLabels({ [personalityMatchSlug]: { kind: "personality", patternId: "4-LH", sharedActivityTypesByMotivation: {} } })
-      return []
-    })
+    mockFetchRecommendations.mockImplementationOnce(async () => recommendationsResponse({ matchLabels: { [personalityMatchSlug]: { kind: "personality", patternId: "4-LH", sharedActivityTypesByMotivation: {} } } }))
     render(<BrowsePage />)
     await act(async () => {})
 
@@ -135,9 +133,10 @@ describe("BrowsePage", () => {
     render(<BrowsePage />)
     await act(async () => {})
 
-    await act(async () =>
-      setMatchLabels({ [recommendedSlug]: { kind: "recommended", sharedActivityTypesByMotivation: {} }, [personalityMatchSlug]: { kind: "personality", patternId: "4-LH", sharedActivityTypesByMotivation: {} } }),
-    )
+    await act(async () => {
+      setMatchLabels({ [recommendedSlug]: { kind: "recommended", sharedActivityTypesByMotivation: {} }, [personalityMatchSlug]: { kind: "personality", patternId: "4-LH", sharedActivityTypesByMotivation: {} } })
+      jest.runOnlyPendingTimers()
+    })
 
     const labelsBySlug = Object.fromEntries(
       screen

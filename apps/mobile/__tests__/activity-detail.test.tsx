@@ -28,7 +28,7 @@ jest.mock("@/lib/challenges/api", () => ({
 jest.mock("@/lib/recommendations/api", () => ({
   getCachedActivity: jest.fn(),
   fetchActivityBySlug: jest.fn(),
-  fetchRecommendations: jest.fn(() => Promise.resolve([])),
+  fetchRecommendations: jest.fn(() => Promise.resolve({ recommendations: [], matchLabels: {}, interests: [] })),
 }))
 
 // ── heavy native deps ─────────────────────────────────────────────────────────
@@ -52,7 +52,9 @@ import * as ChallengesApi from "@/lib/challenges/api"
 import * as Api from "@/lib/recommendations/api"
 import * as TodoApi from "@/lib/to-do/api"
 import { clearTodoStore } from "@/lib/to-do/to-do-store"
-import { clearRecommendationStore, setInterests, setMatchLabels } from "@/lib/recommendations/recommendation-store"
+import { queryClient } from "@/lib/query-client"
+import { clearRecommendationStore } from "@/lib/recommendations/recommendation-store"
+import { recommendationsResponse, setInterests, setMatchLabels } from "@/test-utils/recommendations"
 import { RECOMMENDATIONS } from "@touchgrass/mocks/recommendations"
 import type { Activity } from "@touchgrass/types"
 import * as ExpoRouter from "expo-router"
@@ -354,6 +356,27 @@ describe("ActivityDetailPage", () => {
       clearTodoStore()
     })
 
+    it("ignores challenge presses while the activity is starting, then opens the challenge once", async () => {
+      let resolveStart: (lists: { todoList: string[]; inProgressList: string[] }) => void = () => {}
+      jest.mocked(TodoApi.startActivity).mockReturnValueOnce(new Promise((resolve) => (resolveStart = resolve)))
+      mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
+      mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
+      render(<ActivityDetailPage />)
+      await act(async () => {})
+      const first = screen.getByRole("button", { name: "Challenge 1: Choose a director and two films" })
+
+      fireEvent.press(first)
+      await screen.findByRole("button", { name: "End challenges" })
+      fireEvent.press(first)
+      expect(mockPush).not.toHaveBeenCalled()
+
+      await act(async () => resolveStart({ todoList: [], inProgressList: [ACTIVITY.id] }))
+
+      expect(TodoApi.startActivity).toHaveBeenCalledTimes(1)
+      expect(mockPush).toHaveBeenCalledTimes(1)
+      clearTodoStore()
+    })
+
     it("doesn't open later challenges, which are disabled", () => {
       mockGetCachedActivity.mockReturnValue(ACTIVITY_WITH_CHALLENGES)
       mockFetchActivityBySlug.mockResolvedValue(ACTIVITY_WITH_CHALLENGES)
@@ -597,6 +620,7 @@ describe("ActivityDetailPage", () => {
 
   describe("why this matches you", () => {
     beforeEach(() => {
+      queryClient.clear()
       mockUseLocalSearchParams.mockReturnValue({ slug: ACTIVITY.slug })
       mockGetCachedActivity.mockReturnValue(ACTIVITY)
       mockFetchActivityBySlug.mockResolvedValue(ACTIVITY)
@@ -706,13 +730,10 @@ describe("ActivityDetailPage", () => {
     })
 
     it("fetches recommendations when none are loaded, then shows the reasons", async () => {
-      mockFetchRecommendations.mockImplementationOnce(async () => {
-        setMatchLabels({ [ACTIVITY.slug]: { kind: "personality", patternId: "4-HH", sharedActivityTypesByMotivation: {} } })
-        return []
-      })
+      mockFetchRecommendations.mockImplementationOnce(async () => recommendationsResponse({ matchLabels: { [ACTIVITY.slug]: { kind: "personality", patternId: "4-HH", sharedActivityTypesByMotivation: {} } } }))
       render(<ActivityDetailPage />)
 
-      expect(mockFetchRecommendations).toHaveBeenCalledTimes(1)
+      await waitFor(() => expect(mockFetchRecommendations).toHaveBeenCalledTimes(1))
       expect(await screen.findByText("Enchanting Visionary")).toBeTruthy()
     })
 
@@ -723,15 +744,14 @@ describe("ActivityDetailPage", () => {
       expect(mockFetchRecommendations).not.toHaveBeenCalled()
     })
 
-    it("still shows the activity, and warns in dev, when fetching recommendations fails", async () => {
-      const warn = jest.spyOn(console, "warn").mockImplementation(() => {})
+    it("still shows the activity when fetching recommendations fails", async () => {
       mockFetchRecommendations.mockRejectedValueOnce(new Error("network error"))
       render(<ActivityDetailPage />)
 
-      await waitFor(() => expect(warn).toHaveBeenCalledWith("Couldn't load recommendations", expect.any(Error)))
+      await waitFor(() => expect(mockFetchRecommendations).toHaveBeenCalledTimes(1))
+      await act(async () => {})
       expect(screen.getByTestId("activity-card")).toBeTruthy()
       expect(screen.queryByText("Why this matches you")).toBeNull()
-      warn.mockRestore()
     })
 
     it("leaves out the motivations heading when no motivation is shared", () => {
